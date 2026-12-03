@@ -2,7 +2,6 @@ import type {
   CorridorConfig,
   OriginPreset,
   PassMetadata,
-  ResortPin,
 } from '../types/tahoe';
 
 export const ORIGIN_PRESETS: OriginPreset[] = [
@@ -93,7 +92,6 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     summitElevationFt: 7259,
     summitCoords: { lat: 39.3399, lon: -120.344 },
     nwsGridForecastUrl: 'https://api.weather.gov/gridpoints/STO/87,94/forecast',
-    resorts: ['Northstar (SR-267)', 'Palisades Tahoe (SR-89)', 'Sugar Bowl', 'Boreal'],
     primaryDestinationLabel: 'Truckee / Northstar via I-80 E',
     destinationCoords: { lat: 39.328, lon: -120.1833 },
     snowZoneSummary: 'Colfax → Gold Run → Nyack → Kingvale → Donner Summit → Truckee',
@@ -124,7 +122,6 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     summitElevationFt: 7382,
     summitCoords: { lat: 38.813, lon: -120.03 },
     nwsGridForecastUrl: 'https://api.weather.gov/gridpoints/STO/94,69/forecast',
-    resorts: ['Heavenly', 'Sierra-at-Tahoe', 'South Lake Tahoe'],
     primaryDestinationLabel: 'South Lake Tahoe / Heavenly via US-50 E',
     destinationCoords: { lat: 38.9399, lon: -119.9772 },
     snowZoneSummary: 'Placerville → Riverton / Kyburz → Twin Bridges → Echo Summit → Meyers',
@@ -155,7 +152,6 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     summitElevationFt: 8574,
     summitCoords: { lat: 38.694, lon: -119.988 },
     nwsGridForecastUrl: 'https://api.weather.gov/gridpoints/STO/94,63/forecast',
-    resorts: ['Kirkwood Mountain Resort'],
     primaryDestinationLabel: 'Kirkwood via SR-88 E (Jackson / Pine Grove)',
     destinationCoords: { lat: 38.6848, lon: -120.0652 },
     googleMapsWaypoints: 'Jackson,CA|Pine+Grove,CA',
@@ -188,7 +184,6 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     summitElevationFt: 6800,
     summitCoords: { lat: 38.9542, lon: -120.1102 },
     nwsGridForecastUrl: 'https://api.weather.gov/gridpoints/REV/30,83/forecast',
-    resorts: ['Homewood / West Shore', 'Tahoe City ↔ South Lake Connector', 'Palisades / Alpine'],
     primaryDestinationLabel: 'Tahoe City / Emerald Bay via SR-89',
     destinationCoords: { lat: 39.1677, lon: -120.1452 },
     winterWarning:
@@ -219,51 +214,6 @@ export const SR267_POLYLINE: [number, number][] = [
   [39.286, -120.121],
   [39.2618, -120.0716],
   [39.2378, -120.0243],
-];
-
-export const RESORT_PINS: ResortPin[] = [
-  {
-    name: 'Northstar California',
-    corridorId: 'i80',
-    highwayAccess: 'I-80 → SR-267',
-    baseElevationFt: 6330,
-    coords: { lat: 39.2746, lon: -120.1211 },
-  },
-  {
-    name: 'Palisades Tahoe',
-    corridorId: 'i80',
-    highwayAccess: 'I-80 → SR-89 S',
-    baseElevationFt: 6200,
-    coords: { lat: 39.197, lon: -120.2354 },
-  },
-  {
-    name: 'Sugar Bowl / Boreal',
-    corridorId: 'i80',
-    highwayAccess: 'I-80 Donner Summit',
-    baseElevationFt: 6883,
-    coords: { lat: 39.3044, lon: -120.3358 },
-  },
-  {
-    name: 'Heavenly Mountain',
-    corridorId: 'us50',
-    highwayAccess: 'US-50 South Lake Tahoe',
-    baseElevationFt: 6540,
-    coords: { lat: 38.9353, lon: -119.94 },
-  },
-  {
-    name: 'Sierra-at-Tahoe',
-    corridorId: 'us50',
-    highwayAccess: 'US-50 Twin Bridges',
-    baseElevationFt: 6640,
-    coords: { lat: 38.8002, lon: -120.0809 },
-  },
-  {
-    name: 'Kirkwood Mountain',
-    corridorId: 'sr88',
-    highwayAccess: 'SR-88 Carson Spur',
-    baseElevationFt: 7800,
-    coords: { lat: 38.6848, lon: -120.0652 },
-  },
 ];
 
 export interface GearChecklistItem {

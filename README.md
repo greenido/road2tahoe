@@ -22,6 +22,7 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
      - **SR-88 Carson Pass / Spur (`8,574 ft`)** — Kirkwood, with prominent winter GPS trap warning to avoid the unplowed **Mormon Emigrant Trail** (routes safely via Jackson & Pine Grove)
      - **SR-89 Emerald Bay / West Shore (`6,800 ft`)** — Tahoe City ↔ Emerald Bay ↔ Meyers / Luther Pass connector & avalanche chute visibility
    - Instant vehicle eligibility verdict (`GO`, `CARRY CHAINS`, `INSTALL CHAINS`, `TURN BACK`, `ROAD CLOSED`, or `NO DATA` when a feed failed or the data is over 20 minutes old), condition-adjusted drive time & mileage, live summit weather, overhead CMS highway signs, inline summit webcam preview, and 1-tap **Google Maps**, **Apple Maps** & **Waze** launch.
+   - **Resort picker** (Palisades, Alpine, Northstar, Sugar Bowl, Boreal, Homewood, Heavenly, Sierra-at-Tahoe, Kirkwood): main + backup route to the lot, last-stretch chain status (e.g. SR-267 for Northstar), drive time to the lot, official snow-report link, and color-coded map pins. The backup is suggested when it is better for your car.
    - **Easiest pass right now** card ranking the corridors for your car, and a **To Tahoe / Heading home** toggle that uses the matching direction's chain controls and reverses navigation.
    - **Installable & offline-ready:** add to the home screen; the app shell is cached by a service worker and the last good sync is kept on the device (clearly labeled with its age) for Sierra dead zones.
 3. **Cams Tab:**

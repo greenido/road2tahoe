@@ -15,16 +15,21 @@ import {
 } from 'lucide-react';
 import { ChainBadge, VerdictBadge } from './Badges';
 import { CameraImage } from './CameraImage';
+import { resortsForCorridor } from '../data/resorts';
 import { formatPacificDateTime } from '../lib/time';
 import type {
   CameraCorridorFilter,
   CorridorId,
   CorridorStatus,
   NormalizedCamera,
+  ResortId,
 } from '../types/tahoe';
 
 interface CorridorCardProps {
   status: CorridorStatus;
+  /** True when the selected resort's main or backup route uses this pass. */
+  highlighted?: boolean;
+  onSelectResort?: (id: ResortId) => void;
   cameraRefreshBucket: number;
   onZoomCamera: (cam: NormalizedCamera) => void;
   onOpenCorridorCams: (filter: CameraCorridorFilter) => void;
@@ -33,6 +38,8 @@ interface CorridorCardProps {
 
 export function CorridorCard({
   status,
+  highlighted = false,
+  onSelectResort,
   cameraRefreshBucket,
   onZoomCamera,
   onOpenCorridorCams,
@@ -82,7 +89,9 @@ export function CorridorCard({
     <article
       id={`corridor-${config.id}`}
       data-testid={`corridor-card-${config.id}`}
-      className={`flex flex-col rounded-xl border border-slate-800 border-t-4 ${topBorderAccent} bg-slate-900/90 shadow-lg overflow-hidden`}
+      className={`flex flex-col rounded-xl border border-t-4 ${topBorderAccent} bg-slate-900/90 shadow-lg overflow-hidden ${
+        highlighted ? 'border-sky-400/70 ring-2 ring-sky-400/40' : 'border-slate-800'
+      }`}
     >
       {/* Card Header: Highway + Pass Elevation + Chain Badge */}
       <div className="p-3.5 sm:p-4 space-y-3">
@@ -97,9 +106,21 @@ export function CorridorCard({
               </h2>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              {config.passName} ({config.summitElevationFt.toLocaleString()} ft) •{' '}
-              <span className="text-slate-300">{config.resorts.join(', ')}</span>
+              {config.passName} ({config.summitElevationFt.toLocaleString()} ft)
             </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {resortsForCorridor(config.id).map((resort) => (
+                <button
+                  key={resort.id}
+                  type="button"
+                  data-testid={`resort-chip-${resort.id}`}
+                  onClick={() => onSelectResort?.(resort.id)}
+                  className="inline-flex min-h-11 items-center rounded-full border border-slate-700 bg-slate-950 px-3.5 text-[13px] font-semibold text-slate-200 hover:border-sky-400/60 hover:text-white"
+                >
+                  {resort.shortName}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             <ChainBadge level={chainLevel} />

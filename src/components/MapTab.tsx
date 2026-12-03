@@ -3,7 +3,6 @@ import L from 'leaflet';
 import { Layers, Mountain } from 'lucide-react';
 import {
   PASS_ELEVATION_BENCHMARKS,
-  RESORT_PINS,
   SR267_POLYLINE,
 } from '../data/corridors';
 import { buildCacheBustedImageUrl } from '../lib/caltrans';
@@ -13,6 +12,8 @@ import type {
   CorridorId,
   CorridorStatus,
   NormalizedCamera,
+  ResortId,
+  ResortStatus,
   SummitWeather,
 } from '../types/tahoe';
 
@@ -21,6 +22,9 @@ interface MapTabProps {
   cameras: NormalizedCamera[];
   passLevelsByPassId: Record<string, ChainControlLevel>;
   passWeatherByPassId: Record<string, SummitWeather>;
+  resortStatuses: ResortStatus[];
+  selectedResortId: ResortId | null;
+  onSelectResort: (id: ResortId) => void;
   focusedCorridorId: CorridorId | null;
   onFocusCorridor: (id: CorridorId | null) => void;
   cameraRefreshBucket: number;
@@ -75,10 +79,12 @@ function createPassDivIcon(
   });
 }
 
-function createResortDivIcon(): L.DivIcon {
+/** Resort pin, filled with the chain-level color of the route we'd suggest. */
+function createResortDivIcon(level: ChainControlLevel, selected: boolean): L.DivIcon {
+  const size = selected ? 34 : 26;
   const html = `
-    <div style="width:24px;height:24px;border-radius:9999px;background:#0284c7;border:2px solid #e0f2fe;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.45);">
-      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <div style="width:${size}px;height:${size}px;border-radius:9999px;background:${getChainHexColor(level)};border:${selected ? 3 : 2}px solid ${selected ? '#ffffff' : '#0f172a'};display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.55);">
+      <svg xmlns="http://www.w3.org/2000/svg" width="${size / 2}" height="${size / 2}" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
       </svg>
     </div>
@@ -86,8 +92,8 @@ function createResortDivIcon(): L.DivIcon {
   return L.divIcon({
     html,
     className: 'tahoe-resort-div-icon',
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
 }
 
@@ -136,6 +142,9 @@ export function MapTab({
   cameras,
   passLevelsByPassId,
   passWeatherByPassId,
+  resortStatuses,
+  selectedResortId,
+  onSelectResort,
   focusedCorridorId,
   onFocusCorridor,
   cameraRefreshBucket,
@@ -146,6 +155,8 @@ export function MapTab({
   const overlayGroupRef = useRef<L.LayerGroup | null>(null);
   const onZoomCameraRef = useRef(onZoomCamera);
   onZoomCameraRef.current = onZoomCamera;
+  const onSelectResortRef = useRef(onSelectResort);
+  onSelectResortRef.current = onSelectResort;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -231,17 +242,38 @@ export function MapTab({
       )
       .addTo(group);
 
-    // 2. Ski Resort Pins (inline SVG DivIcon)
-    for (const resort of RESORT_PINS) {
+    // 2. Ski Resort Pins, colored by the suggested route's chain level
+    for (const status of resortStatuses) {
+      const { resort } = status;
+      const route =
+        status.recommended === 'alternate' && status.alternate
+          ? status.alternate
+          : status.primary;
+      const levelLabel = route.chainLevel === 'UNKNOWN' ? 'NO DATA' : route.chainLevel;
+      const popup = document.createElement('div');
+      popup.style.minWidth = '190px';
+      popup.innerHTML = `
+        <div style="font-weight:800;font-size:13px">${escapeHtml(resort.name)}</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:2px">Base ${resort.baseElevationFt.toLocaleString()} ft</div>
+        <div style="font-size:11px;color:#7dd3fc;margin-top:4px">${escapeHtml(route.route.via)}</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:2px">${escapeHtml(levelLabel)} • ${escapeHtml(route.verdict.code)} • ${escapeHtml(route.formattedDuration)}</div>
+        <a href="${escapeHtml(resort.conditionsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:12px;color:#7dd3fc;font-weight:700">Snow report ↗</a>
+      `;
+      const routeBtn = document.createElement('button');
+      routeBtn.type = 'button';
+      routeBtn.textContent = 'Route me here';
+      routeBtn.style.cssText =
+        'display:block;margin-top:8px;width:100%;min-height:44px;border-radius:8px;background:#0ea5e9;color:#020617;font-size:13px;font-weight:800;cursor:pointer;border:none;';
+      routeBtn.addEventListener('click', () => {
+        onSelectResortRef.current(resort.id);
+      });
+      popup.appendChild(routeBtn);
+
       L.marker([resort.coords.lat, resort.coords.lon], {
-        icon: createResortDivIcon(),
+        icon: createResortDivIcon(route.chainLevel, resort.id === selectedResortId),
+        zIndexOffset: resort.id === selectedResortId ? 1000 : 0,
       })
-        .bindPopup(
-          `<div>
-            <div style="font-weight:800;font-size:12px">${escapeHtml(resort.name)}</div>
-            <div style="font-size:11px;color:#94a3b8">${escapeHtml(resort.highwayAccess)} • Base ${resort.baseElevationFt.toLocaleString()} ft</div>
-          </div>`,
-        )
+        .bindPopup(popup)
         .addTo(group);
     }
 
@@ -303,6 +335,8 @@ export function MapTab({
     cameras,
     passLevelsByPassId,
     passWeatherByPassId,
+    resortStatuses,
+    selectedResortId,
     cameraRefreshBucket,
   ]);
 
