@@ -1,0 +1,162 @@
+import { CORRIDOR_CONFIGS, ORIGIN_PRESETS } from '../data/corridors';
+import type {
+  ChainControlLevel,
+  Coordinates,
+  CorridorConfig,
+  NormalizedLaneClosure,
+  OriginId,
+  TravelEstimate,
+} from '../types/tahoe';
+
+export function formatDurationMinutes(totalMinutes: number): string {
+  const safe = Math.max(1, Math.round(totalMinutes));
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
+export function haversineMiles(a: Coordinates, b: Coordinates): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const earthRadiusMiles = 3958.8;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLon = Math.sin(dLon / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLon * sinLon;
+  return 2 * earthRadiusMiles * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export function getChainDelayMinutes(level: ChainControlLevel): {
+  minutes: number;
+  reason: string;
+} {
+  switch (level) {
+    case 'R-0':
+      return { minutes: 0, reason: 'Dry / clear mountain pace' };
+    case 'R-1':
+      return {
+        minutes: 25,
+        reason: '+25m R-1 checkpoint screening & 30 mph snow zone',
+      };
+    case 'R-2':
+      return {
+        minutes: 55,
+        reason: '+55m R-2 chain-up queues & 25–30 mph summit crawl',
+      };
+    case 'R-3':
+      return {
+        minutes: 110,
+        reason: '+1h 50m severe R-3 whiteout & mandatory chaining',
+      };
+    case 'CLOSED':
+      return {
+        minutes: 180,
+        reason: 'Pass closed — indefinite hold or multi-hour detour',
+      };
+  }
+}
+
+export function computeTravelEstimate(
+  corridor: CorridorConfig,
+  originId: OriginId,
+  gpsCoords: Coordinates | null,
+  chainLevel: ChainControlLevel,
+  closures: NormalizedLaneClosure[] = [],
+): TravelEstimate {
+  let miles: number;
+  let baseMinutes: number;
+  let originLabel: string;
+
+  if (originId === 'gps' && gpsCoords) {
+    // Winding Sierra road factor ~1.32x straight-line distance, ~53 mph average highway speed
+    const directMiles = haversineMiles(gpsCoords, corridor.destinationCoords);
+    miles = Math.max(8, Math.round(directMiles * 1.32));
+    baseMinutes = Math.max(12, Math.round((miles / 53) * 60));
+    originLabel = 'My GPS Location';
+  } else {
+    const fallbackId = originId === 'gps' ? 'los_altos' : originId;
+    const preset =
+      ORIGIN_PRESETS.find((p) => p.id === fallbackId) ?? ORIGIN_PRESETS[0];
+    const base = corridor.baseRoutesByOrigin[preset.id];
+    miles = base.miles;
+    baseMinutes = base.baseMinutes;
+    originLabel = preset.shortLabel;
+  }
+
+  const chainDelay = getChainDelayMinutes(chainLevel);
+  const mainlineLaneWorkCount = closures.filter(
+    (c) =>
+      !c.isFullMainlineClosure &&
+      /mainline|conventional|freeway/i.test(c.facility),
+  ).length;
+  const workZoneDelay = mainlineLaneWorkCount > 0 && chainLevel !== 'CLOSED' ? 10 : 0;
+
+  const delayMinutes = chainDelay.minutes + workZoneDelay;
+  const totalMinutes = baseMinutes + delayMinutes;
+  const delayReason =
+    workZoneDelay > 0 && chainDelay.minutes === 0
+      ? `+${workZoneDelay}m active Caltrans lane work`
+      : workZoneDelay > 0
+        ? `${chainDelay.reason} (+${workZoneDelay}m lane work)`
+        : chainDelay.reason;
+
+  return {
+    miles,
+    baseMinutes,
+    delayMinutes,
+    totalMinutes,
+    formattedDuration: formatDurationMinutes(totalMinutes),
+    delayReason,
+    originLabel,
+  };
+}
+
+export function buildNavigationUrls(
+  corridor: CorridorConfig,
+  originId: OriginId,
+  gpsCoords: Coordinates | null,
+): { googleMapsUrl: string; appleMapsUrl: string } {
+  const destCoordStr = `${corridor.destinationCoords.lat},${corridor.destinationCoords.lon}`;
+
+  let originParam: string;
+  if (originId === 'gps' && gpsCoords) {
+    originParam = `${gpsCoords.lat.toFixed(5)},${gpsCoords.lon.toFixed(5)}`;
+  } else {
+    const fallbackId = originId === 'gps' ? 'los_altos' : originId;
+    const preset =
+      ORIGIN_PRESETS.find((p) => p.id === fallbackId) ?? ORIGIN_PRESETS[0];
+    originParam = preset.mapQuery;
+  }
+
+  const googleParams = new URLSearchParams({
+    api: '1',
+    origin: originParam,
+    destination: destCoordStr,
+    travelmode: 'driving',
+  });
+
+  if (corridor.googleMapsWaypoints) {
+    googleParams.set('waypoints', corridor.googleMapsWaypoints.replace(/\+/g, ' '));
+  }
+
+  const appleParams = new URLSearchParams({
+    saddr: originParam,
+    daddr: destCoordStr,
+    dirflg: 'd',
+  });
+
+  return {
+    googleMapsUrl: `https://www.google.com/maps/dir/?${googleParams.toString()}`,
+    appleMapsUrl: `https://maps.apple.com/?${appleParams.toString()}`,
+  };
+}
+
+export function getCorridorById(id: CorridorConfig['id']): CorridorConfig {
+  return (
+    CORRIDOR_CONFIGS.find((c) => c.id === id) ?? CORRIDOR_CONFIGS[0]
+  );
+}

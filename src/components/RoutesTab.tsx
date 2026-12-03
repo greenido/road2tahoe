@@ -1,0 +1,117 @@
+import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
+import { CorridorCard } from './CorridorCard';
+import type {
+  CameraCorridorFilter,
+  CorridorId,
+  CorridorStatus,
+  NormalizedCamera,
+  SierraAlert,
+} from '../types/tahoe';
+
+interface RoutesTabProps {
+  corridors: CorridorStatus[];
+  alerts: SierraAlert[];
+  isLoading: boolean;
+  cameraRefreshBucket: number;
+  onZoomCamera: (cam: NormalizedCamera) => void;
+  onOpenCorridorCams: (filter: CameraCorridorFilter) => void;
+  onFocusCorridorMap: (corridorId: CorridorId) => void;
+}
+
+export function RoutesTab({
+  corridors,
+  alerts,
+  isLoading,
+  cameraRefreshBucket,
+  onZoomCamera,
+  onOpenCorridorCams,
+  onFocusCorridorMap,
+}: RoutesTabProps) {
+  return (
+    <section aria-label="Tahoe Corridor Comparison" className="space-y-3.5">
+      {/* Active NOAA / NWS Sierra Alerts Banner */}
+      {alerts.length > 0 && (
+        <div
+          data-testid="sierra-alerts-banner"
+          className="rounded-xl border border-rose-500/50 bg-rose-950/40 p-3 text-rose-100 space-y-1.5"
+        >
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-300">
+            <ShieldAlert className="h-4 w-4 shrink-0" />
+            <span>
+              {alerts.length} Active NOAA Sierra Weather Alert
+              {alerts.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          {alerts.slice(0, 2).map((alert) => (
+            <div key={alert.id} className="text-xs leading-snug">
+              <strong className="text-white">{alert.event}:</strong>{' '}
+              {alert.headline}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Corridor Comparison Grid */}
+      {isLoading && corridors.every((c) => c.weather.tempF === null) ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          {[1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className="h-80 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          {corridors.map((status) => (
+            <CorridorCard
+              key={status.config.id}
+              status={status}
+              cameraRefreshBucket={cameraRefreshBucket}
+              onZoomCamera={onZoomCamera}
+              onOpenCorridorCams={onOpenCorridorCams}
+              onFocusCorridorMap={onFocusCorridorMap}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Official Emergency & Caltrans Footer Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-3.5 py-2.5 text-xs text-slate-400">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+          <span>
+            Always obey on-highway Caltrans &amp; CHP signage over any app feed.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 font-semibold">
+          <a
+            href="tel:18004277623"
+            className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200"
+          >
+            <PhoneCall className="h-3.5 w-3.5" />
+            1-800-427-7623 (CHIN)
+          </a>
+          <a
+            href="https://quickmap.dot.ca.gov/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+          >
+            Caltrans QuickMap
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="https://roads.dot.ca.gov/?roadnumber=80,50,88,89,267"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
+          >
+            roads.dot.ca.gov
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
