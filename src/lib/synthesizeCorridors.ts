@@ -299,7 +299,7 @@ export function synthesizeDashboard(
         (config.id === 'sr89' && /hwy 50 at hwy 89/i.test(cam.name)),
     );
     const summitCamera = pickSummitCamera(config.id, input.cameras);
-    const { googleMapsUrl, appleMapsUrl } = buildNavigationUrls(
+    const { googleMapsUrl, appleMapsUrl, wazeUrl } = buildNavigationUrls(
       config,
       input.originId,
       input.gpsCoords,
@@ -357,6 +357,7 @@ export function synthesizeDashboard(
       subConnectors,
       googleMapsUrl,
       appleMapsUrl,
+      wazeUrl,
     };
   });
 

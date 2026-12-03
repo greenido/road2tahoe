@@ -6,6 +6,7 @@ import {
   type CaltransFeedKey,
 } from '../lib/caltrans';
 import { fetchAllNwsData } from '../lib/nws';
+import { loadSnapshot, saveSnapshot } from '../lib/snapshot';
 import {
   STALE_AFTER_MINUTES,
   synthesizeDashboard,
@@ -47,24 +48,44 @@ export function useTahoeConditions({
   simulatorMode,
   tripDirection = 'to_tahoe',
 }: UseTahoeConditionsArgs) {
+  // Last good sync from a previous visit: instant first paint, and something to
+  // show when the first fetch fails in a dead zone.
+  const [snapshot] = useState(() => loadSnapshot());
+
   const [chainCheckpoints, setChainCheckpoints] = useState<
     NormalizedChainCheckpoint[]
-  >([]);
-  const [cameras, setCameras] = useState<NormalizedCamera[]>([]);
-  const [cmsSigns, setCmsSigns] = useState<NormalizedCmsSign[]>([]);
-  const [closures, setClosures] = useState<NormalizedLaneClosure[]>([]);
+  >(() => snapshot?.chainCheckpoints ?? []);
+  const [cameras, setCameras] = useState<NormalizedCamera[]>(
+    () => snapshot?.cameras ?? [],
+  );
+  const [cmsSigns, setCmsSigns] = useState<NormalizedCmsSign[]>(
+    () => snapshot?.cmsSigns ?? [],
+  );
+  const [closures, setClosures] = useState<NormalizedLaneClosure[]>(
+    () => snapshot?.closures ?? [],
+  );
   const [weatherByPassId, setWeatherByPassId] = useState<
     Record<string, SummitWeather>
-  >({});
-  const [liveAlerts, setLiveAlerts] = useState<SierraAlert[]>([]);
+  >(() => snapshot?.weatherByPassId ?? {});
+  const [liveAlerts, setLiveAlerts] = useState<SierraAlert[]>(
+    () => snapshot?.alerts ?? [],
+  );
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(() =>
+    snapshot ? new Date(snapshot.savedAt) : null,
+  );
   const [feedWarnings, setFeedWarnings] = useState<string[]>([]);
-  const [failedFeeds, setFailedFeeds] = useState<CaltransFeedKey[]>([]);
-  const [failedFeedLabels, setFailedFeedLabels] = useState<string[]>([]);
-  const [chainRecordedAt, setChainRecordedAt] = useState<Date | null>(null);
+  const [failedFeeds, setFailedFeeds] = useState<CaltransFeedKey[]>(
+    () => snapshot?.failedFeeds ?? [],
+  );
+  const [failedFeedLabels, setFailedFeedLabels] = useState<string[]>(() =>
+    (snapshot?.failedFeeds ?? []).map((key) => CALTRANS_FEED_LABELS[key]),
+  );
+  const [chainRecordedAt, setChainRecordedAt] = useState<Date | null>(() =>
+    snapshot?.chainRecordedAt ? new Date(snapshot.chainRecordedAt) : null,
+  );
   const [lastAttemptFailed, setLastAttemptFailed] = useState<boolean>(false);
   const [now, setNow] = useState<number>(() => Date.now());
 
@@ -76,7 +97,9 @@ export function useTahoeConditions({
   );
 
   const abortRef = useRef<AbortController | null>(null);
-  const lastSyncedRef = useRef<Date | null>(null);
+  const lastSyncedRef = useRef<Date | null>(lastSyncedAt);
+  const weatherRef = useRef(weatherByPassId);
+  weatherRef.current = weatherByPassId;
 
   const refreshAll = useCallback(async (manual = false) => {
     abortRef.current?.abort();
@@ -118,17 +141,27 @@ export function useTahoeConditions({
         ),
       ]);
       // Keep a pass's previous live forecast if only this fetch of it failed.
-      setWeatherByPassId((prev) => {
-        const merged = { ...nws.weatherByPassId };
-        for (const [passId, weather] of Object.entries(merged)) {
-          if (weather.source === 'unavailable' && prev[passId]?.source === 'live') {
-            merged[passId] = prev[passId];
-          }
+      const syncedAt = new Date();
+      const prevWeather = weatherRef.current;
+      const merged = { ...nws.weatherByPassId };
+      for (const [passId, weather] of Object.entries(merged)) {
+        if (weather.source === 'unavailable' && prevWeather[passId]?.source === 'live') {
+          merged[passId] = prevWeather[passId];
         }
-        return merged;
+      }
+      setWeatherByPassId(merged);
+      saveSnapshot({
+        savedAt: syncedAt.toISOString(),
+        chainRecordedAt: caltrans.chainFeedRecordedAt?.toISOString() ?? null,
+        chainCheckpoints: caltrans.chainCheckpoints,
+        cameras: caltrans.cameras,
+        cmsSigns: caltrans.cmsSigns,
+        closures: caltrans.closures,
+        weatherByPassId: merged,
+        alerts: nws.alerts,
+        failedFeeds: caltrans.failedFeeds,
       });
       setLiveAlerts(nws.alerts);
-      const syncedAt = new Date();
       lastSyncedRef.current = syncedAt;
       setLastSyncedAt(syncedAt);
       setCameraRefreshBucket(Math.floor(Date.now() / 1000));

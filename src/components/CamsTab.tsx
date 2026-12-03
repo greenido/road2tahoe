@@ -77,7 +77,7 @@ export function CamsTab({
             <button
               type="button"
               onClick={onRefreshNow}
-              className="inline-flex items-center gap-1 rounded-md bg-sky-500/20 border border-sky-400/50 px-2.5 py-1 text-xs font-bold text-sky-200 hover:bg-sky-500/30 transition"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-sky-500/20 border border-sky-400/50 px-3 text-[13px] font-bold text-sky-200 hover:bg-sky-500/30 transition"
             >
               <RefreshCw className="h-3 w-3" />
               Reload Stills
@@ -94,7 +94,7 @@ export function CamsTab({
                 key={opt.id}
                 type="button"
                 onClick={() => onSelectFilter(opt.id)}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
+                className={`min-h-11 shrink-0 rounded-full border px-3.5 text-[13px] font-bold transition ${
                   active
                     ? 'border-sky-400 bg-sky-500 text-slate-950'
                     : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
@@ -109,20 +109,20 @@ export function CamsTab({
         {/* Search + High-Sierra >=5,000ft Filter */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[180px]">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter by summit, town, or highway (e.g. Donner, Kingvale, Echo)..."
-              className="h-7 w-full rounded-md border border-slate-800 bg-slate-950 pl-8 pr-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              className="h-11 w-full rounded-lg border border-slate-800 bg-slate-950 pl-9 pr-2.5 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={() => setHighElevationOnly((prev) => !prev)}
             aria-pressed={highElevationOnly}
-            className={`h-7 rounded-md border px-2.5 text-xs font-semibold transition ${
+            className={`h-11 rounded-lg border px-3 text-[13px] font-semibold transition ${
               highElevationOnly
                 ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
                 : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'

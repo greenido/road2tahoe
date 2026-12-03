@@ -24,7 +24,7 @@ export function MobileNavBar({
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <div className="grid grid-cols-4 px-2 py-1">
         {TABS.map((tab) => {
@@ -37,16 +37,16 @@ export function MobileNavBar({
               data-testid={`mobile-tab-${tab.id}`}
               onClick={() => onSelectTab(tab.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-bold transition ${
+              className={`relative flex min-h-14 flex-col items-center justify-center rounded-lg py-1.5 text-xs font-bold transition ${
                 active
                   ? 'text-sky-300 bg-sky-500/10'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Icon className="h-4 w-4 mb-0.5" />
+              <Icon className="h-5 w-5 mb-0.5" />
               <span>{tab.label}</span>
               {tab.id === 'cams' && camCount > 0 && (
-                <span className="absolute top-1 right-3 rounded-full bg-slate-800 px-1 text-[9px] font-bold text-sky-300">
+                <span className="absolute top-1 right-3 rounded-full bg-slate-800 px-1 text-[10px] font-bold text-sky-300">
                   {camCount}
                 </span>
               )}

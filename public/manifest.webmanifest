@@ -1,0 +1,17 @@
+{
+  "name": "Road 2 Tahoe — Live Pass, Chain & Webcam Conditions",
+  "short_name": "Road 2 Tahoe",
+  "description": "Caltrans chain controls, Sierra webcams, NOAA pass weather, and a chain-law verdict for your car on I-80, US-50, SR-88, SR-89 and SR-267.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

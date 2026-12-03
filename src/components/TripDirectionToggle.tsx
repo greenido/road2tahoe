@@ -29,13 +29,13 @@ export function TripDirectionToggle({ value, onChange }: TripDirectionToggleProp
             aria-checked={active}
             data-testid={`trip-direction-${id}`}
             onClick={() => onChange(id)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-bold transition ${
               active
                 ? 'bg-sky-500 text-slate-950 shadow-sm'
                 : 'text-slate-300 hover:bg-slate-800 hover:text-white'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-4 w-4" />
             {label}
           </button>
         );

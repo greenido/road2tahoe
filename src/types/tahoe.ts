@@ -249,6 +249,7 @@ export interface CorridorStatus {
   subConnectors: SubConnectorStatus[];
   googleMapsUrl: string;
   appleMapsUrl: string;
+  wazeUrl: string;
 }
 
 /** Overall health of the live data shown to the user. */

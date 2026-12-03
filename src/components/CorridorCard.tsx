@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AlertOctagon,
   Camera,
+  Car,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -54,6 +55,7 @@ export function CorridorCard({
     subConnectors,
     googleMapsUrl,
     appleMapsUrl,
+    wazeUrl,
   } = status;
 
   const topBorderAccent =
@@ -78,6 +80,7 @@ export function CorridorCard({
 
   return (
     <article
+      id={`corridor-${config.id}`}
       data-testid={`corridor-card-${config.id}`}
       className={`flex flex-col rounded-xl border border-slate-800 border-t-4 ${topBorderAccent} bg-slate-900/90 shadow-lg overflow-hidden`}
     >
@@ -117,7 +120,7 @@ export function CorridorCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <VerdictBadge code={verdict.code} tone={verdict.tone} />
-              <span className="text-xs font-semibold text-slate-100">
+              <span className="text-[13px] font-semibold text-slate-100">
                 {verdict.headline}
               </span>
             </div>
@@ -130,10 +133,10 @@ export function CorridorCard({
               </span>
             </div>
           </div>
-          <p className="text-[11px] text-slate-400 leading-snug">
+          <p className="text-xs text-slate-300 leading-snug">
             {verdict.detail}
           </p>
-          <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-xs text-slate-400">
             <span>
               {travel.tripDirection === 'home' ? 'To' : 'From'}{' '}
               <strong className="text-slate-200">{travel.originLabel}</strong>:{' '}
@@ -172,14 +175,14 @@ export function CorridorCard({
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-extrabold text-sky-300">
+                    <span className="text-xs font-extrabold text-sky-300">
                       {sub.badge}
                     </span>
-                    <span className="truncate text-[11px] font-semibold text-slate-200">
+                    <span className="truncate text-xs font-semibold text-slate-200">
                       {sub.name}
                     </span>
                   </div>
-                  <p className="truncate text-[10px] text-slate-400">
+                  <p className="truncate text-xs text-slate-400">
                     {sub.resorts} ({sub.elevationFt.toLocaleString()} ft)
                     {sub.weather?.tempF != null ? ` • ${sub.weather.tempF}°F` : ''}
                   </p>
@@ -258,34 +261,54 @@ export function CorridorCard({
         )}
 
         {/* 1-Tap Navigation Buttons + Quick Actions */}
-        <div className="grid grid-cols-2 gap-2 pt-0.5">
+        <div className="grid grid-cols-3 gap-2 pt-0.5">
           <a
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 transition shadow-sm"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-2 text-[13px] font-bold text-slate-950 hover:bg-sky-400 transition shadow-sm"
           >
-            <Navigation className="h-3.5 w-3.5" />
-            Google Maps
+            <Navigation className="h-4 w-4 shrink-0" />
+            Google
           </a>
           <a
             href={appleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[13px] font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
           >
-            <MapPin className="h-3.5 w-3.5 text-sky-400" />
-            Apple Maps
+            <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
+            Apple
+          </a>
+          <a
+            href={wazeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid={`waze-link-${config.id}`}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[13px] font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
+          >
+            <Car className="h-4 w-4 shrink-0 text-sky-400" />
+            Waze
           </a>
         </div>
+        {config.googleMapsWaypoints && (
+          <p
+            data-testid={`waze-note-${config.id}`}
+            className="-mt-1 text-xs leading-snug text-amber-200/90"
+          >
+            Waze can't add stops: make sure it routes through Jackson &amp; Pine
+            Grove on SR-88, not Mormon Emigrant Trail. Google adds those stops
+            for you.
+          </p>
+        )}
 
         {/* Footer Action Bar: Expand Details / All Corridor Cams / View on Map */}
-        <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-2 text-xs">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-1 text-[13px]">
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
             aria-expanded={expanded}
-            className="inline-flex items-center gap-1 font-semibold text-slate-300 hover:text-white"
+            className="inline-flex min-h-11 items-center gap-1 font-semibold text-slate-300 hover:text-white"
           >
             {expanded ? (
               <>
@@ -304,7 +327,7 @@ export function CorridorCard({
             <button
               type="button"
               onClick={() => onOpenCorridorCams(camFilterForCorridor)}
-              className="inline-flex items-center gap-1 font-semibold text-sky-300 hover:text-sky-200"
+              className="inline-flex min-h-11 items-center gap-1 px-1 font-semibold text-sky-300 hover:text-sky-200"
             >
               <Camera className="h-3.5 w-3.5" />
               {cameras.length} Cams
@@ -312,7 +335,7 @@ export function CorridorCard({
             <button
               type="button"
               onClick={() => onFocusCorridorMap(config.id)}
-              className="inline-flex items-center gap-1 font-semibold text-slate-300 hover:text-white"
+              className="inline-flex min-h-11 items-center gap-1 px-1 font-semibold text-slate-300 hover:text-white"
             >
               Map ↗
             </button>

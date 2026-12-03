@@ -128,7 +128,7 @@ export function StickyHeader({
                   ? health.title
                   : 'Storm Simulator active (tap to change or return to Live)'
               }
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase transition ${
+              className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold tracking-wider uppercase transition ${
                 isLive
                   ? health.pill
                   : 'border-amber-300 bg-amber-400 text-slate-950 shadow-sm hover:bg-amber-300'
@@ -173,7 +173,7 @@ export function StickyHeader({
           <div className="flex items-center gap-1.5 shrink-0">
             <span
               data-testid="sync-timestamp"
-              className="text-[11px] font-medium text-slate-400 tabular-nums"
+              className="text-xs font-medium text-slate-400 tabular-nums"
             >
               {lastSyncedAt ? formatPacificTime(lastSyncedAt) : 'Syncing...'}
               {lastSyncedAt && feedHealth.ageMinutes !== null && (
@@ -194,10 +194,10 @@ export function StickyHeader({
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label="Refresh live road and weather feeds"
-              className="inline-flex h-6 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 text-[11px] font-semibold text-slate-200 hover:border-sky-400/60 hover:text-white disabled:opacity-60 transition"
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-[13px] font-semibold text-slate-200 hover:border-sky-400/60 hover:text-white disabled:opacity-60 transition"
             >
               <RefreshCw
-                className={`h-3 w-3 text-sky-400 ${
+                className={`h-4 w-4 text-sky-400 ${
                   isRefreshing ? 'animate-spin' : ''
                 }`}
               />
@@ -209,12 +209,12 @@ export function StickyHeader({
         {/* Row 2: Compact Origin + Vehicle Drivetrain + Carrying Chains quick-picker */}
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_auto] items-center gap-1.5">
           <div className="relative flex items-center">
-            <Compass className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-sky-400" />
+            <Compass className="pointer-events-none absolute left-2.5 h-4 w-4 text-sky-400" />
             <select
               aria-label="Departure origin"
               value={originId}
               onChange={(e) => onChangeOrigin(e.target.value as OriginId)}
-              className="h-7 w-full appearance-none rounded-md border border-slate-800 bg-slate-900 pl-7 pr-4 text-[11px] font-medium text-slate-100 focus:border-sky-400 focus:outline-none"
+              className="h-11 w-full appearance-none rounded-lg border border-slate-800 bg-slate-900 pl-8 pr-2 text-[13px] font-medium text-slate-100 focus:border-sky-400 focus:outline-none"
             >
               {ORIGIN_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -238,7 +238,7 @@ export function StickyHeader({
               onChange={(e) =>
                 onChangeDrivetrain(e.target.value as VehicleDrivetrain)
               }
-              className="h-7 w-full appearance-none rounded-md border border-slate-800 bg-slate-900 px-2 text-[11px] font-medium text-slate-100 focus:border-sky-400 focus:outline-none"
+              className="h-11 w-full appearance-none rounded-lg border border-slate-800 bg-slate-900 px-2.5 text-[13px] font-medium text-slate-100 focus:border-sky-400 focus:outline-none"
             >
               {VEHICLE_DRIVETRAIN_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -253,13 +253,13 @@ export function StickyHeader({
             onClick={onToggleChains}
             aria-pressed={vehicle.carryingChains}
             title="Toggle whether you are carrying tire chains or cables in your trunk"
-            className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-bold whitespace-nowrap transition ${
+            className={`inline-flex h-11 items-center gap-1 rounded-lg border px-2.5 text-[13px] font-bold whitespace-nowrap transition ${
               vehicle.carryingChains
                 ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
                 : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Link2 className="h-3 w-3" />
+            <Link2 className="h-4 w-4" />
             <span>{vehicle.carryingChains ? 'Chains ✓' : 'No Chains'}</span>
           </button>
         </div>

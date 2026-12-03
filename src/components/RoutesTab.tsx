@@ -1,4 +1,5 @@
 import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
+import { BestRouteCard } from './BestRouteCard';
 import { CorridorCard } from './CorridorCard';
 import { TripDirectionToggle } from './TripDirectionToggle';
 import type {
@@ -63,7 +64,7 @@ export function RoutesTab({
       )}
 
       {/* Corridor Comparison Grid */}
-      {isLoading && corridors.every((c) => c.weather.tempF === null) ? (
+      {isLoading ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {[1, 2, 3, 4].map((idx) => (
             <div
@@ -74,6 +75,9 @@ export function RoutesTab({
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div className="lg:col-span-2">
+            <BestRouteCard corridors={corridors} />
+          </div>
           {corridors.map((status) => (
             <CorridorCard
               key={status.config.id}
