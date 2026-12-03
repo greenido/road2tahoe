@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { CameraModal } from './components/CameraModal';
 import { CamsTab } from './components/CamsTab';
+import { FeedStatusBanner } from './components/FeedStatusBanner';
 import { MapTab } from './components/MapTab';
 import { MobileNavBar } from './components/MobileNavBar';
 import { PrepTab } from './components/PrepTab';
@@ -17,6 +18,7 @@ import type {
   NormalizedCamera,
   OriginId,
   SimulatorMode,
+  TripDirection,
   VehicleDrivetrain,
   VehicleProfile,
 } from './types/tahoe';
@@ -35,6 +37,10 @@ export function App() {
   const [vehicle, setVehicle] = useLocalStorage<VehicleProfile>(
     'r2t_vehicle_v1',
     DEFAULT_VEHICLE,
+  );
+  const [tripDirection, setTripDirection] = useLocalStorage<TripDirection>(
+    'r2t_trip_direction_v1',
+    'to_tahoe',
   );
   const [simulatorMode, setSimulatorMode] = useState<SimulatorMode>('live');
   const [camFilter, setCamFilter] = useState<CameraCorridorFilter>('all');
@@ -105,6 +111,7 @@ export function App() {
     isLoading,
     isRefreshing,
     lastSyncedAt,
+    feedHealth,
     cameraRefreshBucket,
     secondsUntilCamRefresh,
     refreshAll,
@@ -114,6 +121,7 @@ export function App() {
     gpsCoords,
     vehicle,
     simulatorMode,
+    tripDirection,
   });
 
   const handleOpenCorridorCams = useCallback(
@@ -145,9 +153,18 @@ export function App() {
         simulatorMode={simulatorMode}
         onOpenSimulatorTab={() => setActiveTab('prep')}
         lastSyncedAt={lastSyncedAt}
+        feedHealth={feedHealth}
         isRefreshing={isRefreshing}
         onRefresh={refreshAll}
       />
+
+      {simulatorMode === 'live' && (
+        <FeedStatusBanner
+          feedHealth={feedHealth}
+          isRefreshing={isRefreshing}
+          onRefresh={refreshAll}
+        />
+      )}
 
       <SimulatorBanner
         simulatorMode={simulatorMode}
@@ -160,6 +177,8 @@ export function App() {
             corridors={corridors}
             alerts={alerts}
             isLoading={isLoading}
+            tripDirection={tripDirection}
+            onChangeTripDirection={setTripDirection}
             cameraRefreshBucket={cameraRefreshBucket}
             onZoomCamera={setZoomedCamera}
             onOpenCorridorCams={handleOpenCorridorCams}

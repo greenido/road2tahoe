@@ -1,17 +1,21 @@
 import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
 import { CorridorCard } from './CorridorCard';
+import { TripDirectionToggle } from './TripDirectionToggle';
 import type {
   CameraCorridorFilter,
   CorridorId,
   CorridorStatus,
   NormalizedCamera,
   SierraAlert,
+  TripDirection,
 } from '../types/tahoe';
 
 interface RoutesTabProps {
   corridors: CorridorStatus[];
   alerts: SierraAlert[];
   isLoading: boolean;
+  tripDirection: TripDirection;
+  onChangeTripDirection: (next: TripDirection) => void;
   cameraRefreshBucket: number;
   onZoomCamera: (cam: NormalizedCamera) => void;
   onOpenCorridorCams: (filter: CameraCorridorFilter) => void;
@@ -22,6 +26,8 @@ export function RoutesTab({
   corridors,
   alerts,
   isLoading,
+  tripDirection,
+  onChangeTripDirection,
   cameraRefreshBucket,
   onZoomCamera,
   onOpenCorridorCams,
@@ -29,6 +35,11 @@ export function RoutesTab({
 }: RoutesTabProps) {
   return (
     <section aria-label="Tahoe Corridor Comparison" className="space-y-3.5">
+      <TripDirectionToggle
+        value={tripDirection}
+        onChange={onChangeTripDirection}
+      />
+
       {/* Active NOAA / NWS Sierra Alerts Banner */}
       {alerts.length > 0 && (
         <div

@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchAllCaltransFeeds } from '../lib/caltrans';
+import {
+  CALTRANS_ENDPOINTS,
+  CALTRANS_FEED_LABELS,
+  fetchAllCaltransFeeds,
+  type CaltransFeedKey,
+} from '../lib/caltrans';
 import { fetchAllNwsData } from '../lib/nws';
-import { synthesizeDashboard } from '../lib/synthesizeCorridors';
+import {
+  STALE_AFTER_MINUTES,
+  synthesizeDashboard,
+} from '../lib/synthesizeCorridors';
 import type {
   Coordinates,
+  FeedHealth,
   NormalizedCamera,
   NormalizedChainCheckpoint,
   NormalizedCmsSign,
@@ -12,17 +21,23 @@ import type {
   SierraAlert,
   SimulatorMode,
   SummitWeather,
+  TripDirection,
   VehicleProfile,
 } from '../types/tahoe';
 
 const CAMERA_AUTO_REFRESH_SECONDS = 60;
 const FEED_AUTO_REFRESH_MS = 5 * 60 * 1000;
+/** Coming back to the app after this long triggers an immediate refresh. */
+const RESUME_REFRESH_AFTER_MS = 2 * 60 * 1000;
+const AGE_TICK_MS = 30 * 1000;
+const ALL_CALTRANS_FEEDS = Object.keys(CALTRANS_ENDPOINTS) as CaltransFeedKey[];
 
 export interface UseTahoeConditionsArgs {
   originId: OriginId;
   gpsCoords: Coordinates | null;
   vehicle: VehicleProfile;
   simulatorMode: SimulatorMode;
+  tripDirection?: TripDirection;
 }
 
 export function useTahoeConditions({
@@ -30,6 +45,7 @@ export function useTahoeConditions({
   gpsCoords,
   vehicle,
   simulatorMode,
+  tripDirection = 'to_tahoe',
 }: UseTahoeConditionsArgs) {
   const [chainCheckpoints, setChainCheckpoints] = useState<
     NormalizedChainCheckpoint[]
@@ -46,6 +62,11 @@ export function useTahoeConditions({
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [feedWarnings, setFeedWarnings] = useState<string[]>([]);
+  const [failedFeeds, setFailedFeeds] = useState<CaltransFeedKey[]>([]);
+  const [failedFeedLabels, setFailedFeedLabels] = useState<string[]>([]);
+  const [chainRecordedAt, setChainRecordedAt] = useState<Date | null>(null);
+  const [lastAttemptFailed, setLastAttemptFailed] = useState<boolean>(false);
+  const [now, setNow] = useState<number>(() => Date.now());
 
   const [cameraRefreshBucket, setCameraRefreshBucket] = useState<number>(() =>
     Math.floor(Date.now() / 60000),
@@ -55,6 +76,7 @@ export function useTahoeConditions({
   );
 
   const abortRef = useRef<AbortController | null>(null);
+  const lastSyncedRef = useRef<Date | null>(null);
 
   const refreshAll = useCallback(async (manual = false) => {
     abortRef.current?.abort();
@@ -72,19 +94,48 @@ export function useTahoeConditions({
       ]);
 
       if (controller.signal.aborted) return;
+      setNow(Date.now());
+      setFeedWarnings([...caltrans.feedErrors, ...nws.weatherErrors]);
 
+      // Nothing reached us (offline, DNS, captive portal): keep the last good
+      // data on screen and let its age speak for itself.
+      if (caltrans.failedFeeds.length === ALL_CALTRANS_FEEDS.length) {
+        setLastAttemptFailed(true);
+        return;
+      }
+
+      setLastAttemptFailed(false);
       setChainCheckpoints(caltrans.chainCheckpoints);
       setCameras(caltrans.cameras);
       setCmsSigns(caltrans.cmsSigns);
       setClosures(caltrans.closures);
-      setWeatherByPassId(nws.weatherByPassId);
+      setFailedFeeds(caltrans.failedFeeds);
+      setChainRecordedAt(caltrans.chainFeedRecordedAt);
+      setFailedFeedLabels([
+        ...caltrans.failedFeeds.map((key) => CALTRANS_FEED_LABELS[key]),
+        ...nws.weatherErrors.map(
+          (msg) => `Weather: ${msg.split(':')[0] ?? 'NWS'}`,
+        ),
+      ]);
+      // Keep a pass's previous live forecast if only this fetch of it failed.
+      setWeatherByPassId((prev) => {
+        const merged = { ...nws.weatherByPassId };
+        for (const [passId, weather] of Object.entries(merged)) {
+          if (weather.source === 'unavailable' && prev[passId]?.source === 'live') {
+            merged[passId] = prev[passId];
+          }
+        }
+        return merged;
+      });
       setLiveAlerts(nws.alerts);
-      setFeedWarnings([...caltrans.feedErrors, ...nws.weatherErrors]);
-      setLastSyncedAt(new Date());
+      const syncedAt = new Date();
+      lastSyncedRef.current = syncedAt;
+      setLastSyncedAt(syncedAt);
       setCameraRefreshBucket(Math.floor(Date.now() / 1000));
       setSecondsUntilCamRefresh(CAMERA_AUTO_REFRESH_SECONDS);
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
+        setLastAttemptFailed(true);
         setFeedWarnings([
           (err as Error)?.message ?? 'Network error syncing Tahoe feeds',
         ]);
@@ -108,11 +159,58 @@ export function useTahoeConditions({
       void refreshAll(false);
     }, FEED_AUTO_REFRESH_MS);
 
+    // Mobile browsers freeze timers in background tabs: refresh on return.
+    const refreshIfOld = () => {
+      if (document.visibilityState !== 'visible') return;
+      setNow(Date.now());
+      const last = lastSyncedRef.current;
+      if (!last || Date.now() - last.getTime() > RESUME_REFRESH_AFTER_MS) {
+        void refreshAll(false);
+      }
+    };
+    const refreshOnReconnect = () => void refreshAll(false);
+    document.addEventListener('visibilitychange', refreshIfOld);
+    window.addEventListener('focus', refreshIfOld);
+    window.addEventListener('online', refreshOnReconnect);
+
     return () => {
       window.clearInterval(feedInterval);
+      document.removeEventListener('visibilitychange', refreshIfOld);
+      window.removeEventListener('focus', refreshIfOld);
+      window.removeEventListener('online', refreshOnReconnect);
       abortRef.current?.abort();
     };
   }, [refreshAll]);
+
+  useEffect(() => {
+    const ageTick = window.setInterval(() => setNow(Date.now()), AGE_TICK_MS);
+    return () => window.clearInterval(ageTick);
+  }, []);
+
+  // Data is as old as the older of our last sync and Caltrans' own record time.
+  const dataAgeMinutes = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    const asOf =
+      chainRecordedAt && chainRecordedAt < lastSyncedAt
+        ? chainRecordedAt
+        : lastSyncedAt;
+    return Math.max(0, Math.floor((now - asOf.getTime()) / 60000));
+  }, [now, lastSyncedAt, chainRecordedAt]);
+
+  const feedHealth: FeedHealth = useMemo(() => {
+    let status: FeedHealth['status'];
+    if (!lastSyncedAt) status = isLoading ? 'loading' : 'offline';
+    else if (lastAttemptFailed) status = 'offline';
+    else if (dataAgeMinutes !== null && dataAgeMinutes >= STALE_AFTER_MINUTES)
+      status = 'stale';
+    else if (failedFeedLabels.length > 0) status = 'partial';
+    else status = 'live';
+    return {
+      status,
+      ageMinutes: dataAgeMinutes,
+      failedFeeds: failedFeedLabels,
+    };
+  }, [lastSyncedAt, isLoading, lastAttemptFailed, dataAgeMinutes, failedFeedLabels]);
 
   useEffect(() => {
     const camTick = window.setInterval(() => {
@@ -141,8 +239,16 @@ export function useTahoeConditions({
         closures,
         weatherByPassId,
         alerts: liveAlerts,
+        tripDirection,
+        // Before the first sync every feed is effectively missing.
+        failedFeeds: lastSyncedAt ? failedFeeds : ALL_CALTRANS_FEEDS,
+        dataAgeMinutes,
       }),
     [
+      tripDirection,
+      failedFeeds,
+      dataAgeMinutes,
+      lastSyncedAt,
       simulatorMode,
       originId,
       gpsCoords,
@@ -163,6 +269,7 @@ export function useTahoeConditions({
     isRefreshing,
     lastSyncedAt,
     feedWarnings,
+    feedHealth,
     cameraRefreshBucket,
     secondsUntilCamRefresh,
     refreshAll: () => refreshAll(true),

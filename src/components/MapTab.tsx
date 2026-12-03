@@ -39,6 +39,8 @@ function getChainHexColor(level: ChainControlLevel): string {
       return '#f43f5e';
     case 'CLOSED':
       return '#dc2626';
+    case 'UNKNOWN':
+      return '#94a3b8';
   }
 }
 
@@ -61,7 +63,7 @@ function createPassDivIcon(
     <div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:9999px;background:#0f172a;border:2px solid ${bg};color:#f8fafc;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.55);">
       <span style="width:7px;height:7px;border-radius:9999px;background:${bg};display:inline-block;"></span>
       <span>${escapeHtml(highway)}</span>
-      <span style="color:#7dd3fc;">${escapeHtml(level)}</span>
+      <span style="color:#7dd3fc;">${escapeHtml(level === 'UNKNOWN' ? 'NO DATA' : level)}</span>
       ${tempLabel ? `<span style="color:#cbd5e1;">${escapeHtml(tempLabel)}</span>` : ''}
     </div>
   `;
@@ -200,12 +202,12 @@ export function MapTab({
         color,
         weight: 5,
         opacity: 0.95,
-        dashArray: status.chainLevel === 'CLOSED' ? '8 8' : undefined,
+        dashArray: status.chainLevel === 'CLOSED' || status.chainLevel === 'UNKNOWN' ? '8 8' : undefined,
       })
         .bindPopup(
           `<div style="min-width:180px">
             <div style="font-weight:800;font-size:13px">${escapeHtml(status.config.name)}</div>
-            <div style="font-size:11px;color:#7dd3fc;margin-top:2px">${escapeHtml(status.chainLevel)} • ${escapeHtml(status.verdict.code)}</div>
+            <div style="font-size:11px;color:#7dd3fc;margin-top:2px">${escapeHtml(status.chainLevel === 'UNKNOWN' ? 'NO DATA' : status.chainLevel)} • ${escapeHtml(status.verdict.code)}</div>
             <div style="font-size:11px;color:#cbd5e1;margin-top:4px">${escapeHtml(status.statusSummary)}</div>
           </div>`,
         )
@@ -213,7 +215,7 @@ export function MapTab({
     }
 
     // SR-267 Brockway connector polyline
-    const sr267Level = passLevelsByPassId.brockway ?? 'R-0';
+    const sr267Level = passLevelsByPassId.brockway ?? 'UNKNOWN';
     L.polyline(SR267_POLYLINE, {
       color: '#0f172a',
       weight: 7,
@@ -225,7 +227,7 @@ export function MapTab({
       opacity: 0.95,
     })
       .bindPopup(
-        `<div><strong>SR-267 Brockway Summit (7,199 ft)</strong><br/><span style="font-size:11px;color:#7dd3fc">Status: ${escapeHtml(sr267Level)}</span></div>`,
+        `<div><strong>SR-267 Brockway Summit (7,199 ft)</strong><br/><span style="font-size:11px;color:#7dd3fc">Status: ${escapeHtml(sr267Level === 'UNKNOWN' ? 'NO DATA' : sr267Level)}</span></div>`,
       )
       .addTo(group);
 
@@ -277,7 +279,7 @@ export function MapTab({
 
     // 4. Summit / Pass Benchmarks (inline SVG/HTML pill DivIcon)
     for (const pass of PASS_ELEVATION_BENCHMARKS) {
-      const level = passLevelsByPassId[pass.id] ?? 'R-0';
+      const level = passLevelsByPassId[pass.id] ?? 'UNKNOWN';
       const weather = passWeatherByPassId[pass.id];
       L.marker([pass.coords.lat, pass.coords.lon], {
         icon: createPassDivIcon(pass.highway, level, weather?.tempF ?? null),
@@ -403,7 +405,7 @@ export function MapTab({
 
           <div className="space-y-3">
             {PASS_ELEVATION_BENCHMARKS.map((pass) => {
-              const level = passLevelsByPassId[pass.id] ?? 'R-0';
+              const level = passLevelsByPassId[pass.id] ?? 'UNKNOWN';
               const weather = passWeatherByPassId[pass.id];
               const pct = Math.min(
                 100,
@@ -412,7 +414,9 @@ export function MapTab({
               const barColor =
                 level === 'R-0'
                   ? 'from-sky-500 to-emerald-400'
-                  : level === 'R-1'
+                  : level === 'UNKNOWN'
+                    ? 'from-slate-600 to-slate-400'
+                    : level === 'R-1'
                     ? 'from-amber-500 to-amber-300'
                     : level === 'R-2'
                       ? 'from-orange-600 to-orange-400'

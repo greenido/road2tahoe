@@ -1,8 +1,12 @@
 import { CORRIDOR_CONFIGS } from '../data/corridors';
-import { maxChainLevel, pickSummitCamera } from './caltrans';
+import {
+  maxChainLevel,
+  pickSummitCamera,
+  type CaltransFeedKey,
+} from './caltrans';
 import { buildNavigationUrls, computeTravelEstimate } from './routing';
 import { getSimulatedWorldState } from './simulator';
-import { evaluateVehicleVerdict } from './verdict';
+import { evaluateVehicleVerdict, staleVerdict } from './verdict';
 import type {
   ChainControlLevel,
   Coordinates,
@@ -15,10 +19,110 @@ import type {
   OriginId,
   SierraAlert,
   SimulatorMode,
+  SubConnectorId,
   SubConnectorStatus,
   SummitWeather,
+  TripDirection,
   VehicleProfile,
 } from '../types/tahoe';
+
+/** Live data older than this stops producing GO / INSTALL verdicts. */
+export const STALE_AFTER_MINUTES = 20;
+
+/** The chain-control feed each road's status comes from. */
+const CHAIN_FEED_FOR: Record<CorridorId | SubConnectorId, CaltransFeedKey> = {
+  i80: 'ccD03',
+  us50: 'ccD03',
+  sr89: 'ccD03',
+  sr267: 'ccD03',
+  sr89_north: 'ccD03',
+  sr88: 'ccD10',
+};
+
+/**
+ * Caltrans checkpoint direction for each trip direction. SR-89 West Shore is
+ * driven both ways to reach Tahoe, so it stays non-directional (worst of both).
+ */
+const CHECKPOINT_DIRECTION: Record<
+  CorridorId | SubConnectorId,
+  Record<TripDirection, string> | null
+> = {
+  i80: { to_tahoe: 'East', home: 'West' },
+  us50: { to_tahoe: 'East', home: 'West' },
+  sr88: { to_tahoe: 'East', home: 'West' },
+  sr267: { to_tahoe: 'South', home: 'North' },
+  sr89_north: { to_tahoe: 'South', home: 'North' },
+  sr89: null,
+};
+
+interface RoadLevel {
+  level: ChainControlLevel;
+  oppositeLevel: ChainControlLevel | null;
+  /** Checkpoints that apply to the chosen direction of travel. */
+  checkpoints: NormalizedChainCheckpoint[];
+  reason: 'ok' | 'feed_failed' | 'no_checkpoints' | 'closed';
+}
+
+export function resolveRoadLevel(
+  road: CorridorId | SubConnectorId,
+  allCheckpoints: NormalizedChainCheckpoint[],
+  tripDirection: TripDirection,
+  failedFeeds: CaltransFeedKey[],
+  hasFullClosure: boolean,
+): RoadLevel {
+  const dirs = CHECKPOINT_DIRECTION[road];
+  const matches = (cp: NormalizedChainCheckpoint, wanted: string) =>
+    !cp.direction || cp.direction.toLowerCase() === wanted.toLowerCase();
+
+  let checkpoints = dirs
+    ? allCheckpoints.filter((cp) => matches(cp, dirs[tripDirection]))
+    : allCheckpoints;
+  // If Caltrans stops tagging directions, fall back to the worst of both ways.
+  if (checkpoints.length === 0) checkpoints = allCheckpoints;
+
+  const oppositeCheckpoints = dirs
+    ? allCheckpoints.filter((cp) =>
+        matches(cp, dirs[tripDirection === 'home' ? 'to_tahoe' : 'home']),
+      )
+    : [];
+
+  if (hasFullClosure) {
+    return {
+      level: 'CLOSED',
+      oppositeLevel: null,
+      checkpoints,
+      reason: 'closed',
+    };
+  }
+
+  if (failedFeeds.includes(CHAIN_FEED_FOR[road])) {
+    return {
+      level: 'UNKNOWN',
+      oppositeLevel: dirs ? 'UNKNOWN' : null,
+      checkpoints: [],
+      reason: 'feed_failed',
+    };
+  }
+
+  if (allCheckpoints.length === 0) {
+    return {
+      level: 'UNKNOWN',
+      oppositeLevel: dirs ? 'UNKNOWN' : null,
+      checkpoints: [],
+      reason: 'no_checkpoints',
+    };
+  }
+
+  return {
+    level: maxChainLevel(checkpoints.map((cp) => cp.level)),
+    oppositeLevel:
+      oppositeCheckpoints.length > 0
+        ? maxChainLevel(oppositeCheckpoints.map((cp) => cp.level))
+        : null,
+    checkpoints,
+    reason: 'ok',
+  };
+}
 
 const CORRIDOR_TO_PASS_ID: Record<CorridorId, string> = {
   i80: 'donner',
@@ -52,6 +156,11 @@ export interface SynthesizeInput {
   closures: NormalizedLaneClosure[];
   weatherByPassId: Record<string, SummitWeather>;
   alerts: SierraAlert[];
+  tripDirection?: TripDirection;
+  /** Caltrans feeds that failed on the last sync. */
+  failedFeeds?: CaltransFeedKey[];
+  /** Minutes since the live data was last known current; null if unknown. */
+  dataAgeMinutes?: number | null;
 }
 
 export interface SynthesizedDashboard {
@@ -74,33 +183,36 @@ export function synthesizeDashboard(
     : input.weatherByPassId;
 
   const effectiveAlerts = sim ? sim.alerts : input.alerts;
+  const tripDirection = input.tripDirection ?? 'to_tahoe';
+  const failedFeeds = input.failedFeeds ?? [];
+  const ageMinutes = input.dataAgeMinutes ?? null;
+  const isStale = !sim && ageMinutes !== null && ageMinutes >= STALE_AFTER_MINUTES;
 
   // Compute SR-267 & SR-89 North sub-connector chain levels for I-80 card
-  const sr267Checkpoints = input.chainCheckpoints.filter(
-    (cp) => cp.subConnectorId === 'sr267',
-  );
-  const sr89NorthCheckpoints = input.chainCheckpoints.filter(
-    (cp) => cp.subConnectorId === 'sr89_north',
-  );
-
-  const liveSr267FullClosed = input.closures.some(
-    (c) => c.route === 'SR-267' && c.isFullMainlineClosure,
-  );
-  const liveSr89NorthFullClosed = input.closures.some(
-    (c) => c.route === 'SR-89' && c.corridorId === 'i80' && c.isFullMainlineClosure,
-  );
-
   const sr267Level: ChainControlLevel = sim
     ? sim.subConnectorLevels.sr267
-    : liveSr267FullClosed
-      ? 'CLOSED'
-      : maxChainLevel(sr267Checkpoints.map((c) => c.level));
+    : resolveRoadLevel(
+        'sr267',
+        input.chainCheckpoints.filter((cp) => cp.subConnectorId === 'sr267'),
+        tripDirection,
+        failedFeeds,
+        input.closures.some(
+          (c) => c.route === 'SR-267' && c.isFullMainlineClosure,
+        ),
+      ).level;
 
   const sr89NorthLevel: ChainControlLevel = sim
     ? sim.subConnectorLevels.sr89_north
-    : liveSr89NorthFullClosed
-      ? 'CLOSED'
-      : maxChainLevel(sr89NorthCheckpoints.map((c) => c.level));
+    : resolveRoadLevel(
+        'sr89_north',
+        input.chainCheckpoints.filter((cp) => cp.subConnectorId === 'sr89_north'),
+        tripDirection,
+        failedFeeds,
+        input.closures.some(
+          (c) =>
+            c.route === 'SR-89' && c.corridorId === 'i80' && c.isFullMainlineClosure,
+        ),
+      ).level;
 
   const passLevelsByPassId: Record<string, ChainControlLevel> = {
     brockway: sr267Level,
@@ -110,9 +222,6 @@ export function synthesizeDashboard(
     const mainlineCheckpoints = input.chainCheckpoints.filter(
       (cp) => cp.corridorId === config.id && !cp.subConnectorId,
     );
-    const activeCheckpoints = mainlineCheckpoints.filter(
-      (cp) => cp.level !== 'R-0',
-    );
     const corridorClosures = input.closures.filter(
       (cl) => cl.corridorId === config.id,
     );
@@ -120,11 +229,21 @@ export function synthesizeDashboard(
       (cl) => cl.isFullMainlineClosure,
     );
 
+    const road = resolveRoadLevel(
+      config.id,
+      mainlineCheckpoints,
+      tripDirection,
+      failedFeeds,
+      hasMainlineFullClosure,
+    );
+    const activeCheckpoints = road.checkpoints.filter(
+      (cp) => cp.level !== 'R-0',
+    );
+
     const chainLevel: ChainControlLevel = sim
       ? sim.corridorLevels[config.id]
-      : hasMainlineFullClosure
-        ? 'CLOSED'
-        : maxChainLevel(mainlineCheckpoints.map((cp) => cp.level));
+      : road.level;
+    const oppositeChainLevel = sim ? null : road.oppositeLevel;
 
     const passId = CORRIDOR_TO_PASS_ID[config.id];
     passLevelsByPassId[passId] = chainLevel;
@@ -132,6 +251,12 @@ export function synthesizeDashboard(
     let statusSummary: string;
     if (sim) {
       statusSummary = sim.corridorSummaries[config.id];
+    } else if (road.reason === 'feed_failed') {
+      statusSummary =
+        'Chain status unavailable — the Caltrans chain-control feed did not load';
+    } else if (road.reason === 'no_checkpoints') {
+      statusSummary =
+        'Chain status unavailable — Caltrans reported no checkpoints for this road';
     } else if (chainLevel === 'CLOSED') {
       const closedSegment = corridorClosures.find((c) => c.isFullMainlineClosure);
       statusSummary = closedSegment
@@ -143,16 +268,20 @@ export function synthesizeDashboard(
       ].join(', ');
       statusSummary = `${chainLevel} active at ${names} (${activeCheckpoints.length} checkpoint${activeCheckpoints.length === 1 ? '' : 's'})`;
     } else {
-      statusSummary = `Open pavement — no Caltrans chain controls (${mainlineCheckpoints.length} checkpoints clear)`;
+      statusSummary = `Open pavement — no Caltrans chain controls (${road.checkpoints.length} checkpoints clear)`;
     }
 
-    const verdict = evaluateVehicleVerdict(chainLevel, input.vehicle);
+    const verdict =
+      isStale && ageMinutes !== null
+        ? staleVerdict(chainLevel, ageMinutes)
+        : evaluateVehicleVerdict(chainLevel, input.vehicle);
     const travel = computeTravelEstimate(
       config,
       input.originId,
       input.gpsCoords,
       chainLevel,
       corridorClosures,
+      tripDirection,
     );
     const weather =
       effectiveWeatherByPassId[passId] ?? makeFallbackWeather(passId);
@@ -174,6 +303,7 @@ export function synthesizeDashboard(
       config,
       input.originId,
       input.gpsCoords,
+      tripDirection,
     );
 
     const subConnectors: SubConnectorStatus[] =
@@ -189,7 +319,9 @@ export function synthesizeDashboard(
               summary:
                 sr267Level === 'R-0'
                   ? 'Clear Truckee → Northstar → Kings Beach'
-                  : `${sr267Level} over Brockway Summit`,
+                  : sr267Level === 'UNKNOWN'
+                    ? 'Brockway Summit status unavailable'
+                    : `${sr267Level} over Brockway Summit`,
               weather: effectiveWeatherByPassId.brockway,
             },
             {
@@ -202,7 +334,9 @@ export function synthesizeDashboard(
               summary:
                 sr89NorthLevel === 'R-0'
                   ? 'Clear Truckee → Olympic Valley → Tahoe City'
-                  : `${sr89NorthLevel} along Truckee River Canyon`,
+                  : sr89NorthLevel === 'UNKNOWN'
+                    ? 'Truckee River Canyon status unavailable'
+                    : `${sr89NorthLevel} along Truckee River Canyon`,
             },
           ]
         : [];
@@ -210,6 +344,7 @@ export function synthesizeDashboard(
     return {
       config,
       chainLevel,
+      oppositeChainLevel,
       statusSummary,
       activeCheckpoints,
       verdict,

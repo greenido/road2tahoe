@@ -22,6 +22,8 @@ export function ChainBadge({
       'bg-rose-500/25 text-rose-200 border-rose-400/60',
     CLOSED:
       'bg-red-600/30 text-red-100 border-red-400/80',
+    UNKNOWN:
+      'bg-slate-700/40 text-slate-200 border-slate-400/70 border-dashed',
   };
 
   const sizeClass =
@@ -37,14 +39,16 @@ export function ChainBadge({
         className={`h-1.5 w-1.5 rounded-full ${
           level === 'R-0'
             ? 'bg-emerald-400'
-            : level === 'R-1'
+            : level === 'UNKNOWN'
+              ? 'bg-slate-300'
+              : level === 'R-1'
               ? 'bg-amber-400'
               : level === 'R-2'
                 ? 'bg-orange-400'
                 : 'bg-red-400 animate-pulse'
         }`}
       />
-      {level === 'R-0' ? 'R-0 CLEAR' : level}
+      {level === 'R-0' ? 'R-0 CLEAR' : level === 'UNKNOWN' ? 'NO DATA' : level}
     </span>
   );
 }
@@ -61,6 +65,7 @@ export function VerdictBadge({
     caution: 'bg-amber-400 text-slate-950 border-amber-200',
     warning: 'bg-orange-500 text-white border-orange-300',
     danger: 'bg-red-600 text-white border-red-300',
+    unknown: 'bg-slate-200 text-slate-950 border-slate-400 border-dashed',
   };
 
   return (

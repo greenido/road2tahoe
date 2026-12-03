@@ -7,6 +7,7 @@ import type {
   NormalizedLaneClosure,
   SubConnectorId,
 } from '../types/tahoe';
+import { parsePacificTimestamp } from './time';
 
 export const CALTRANS_ENDPOINTS = {
   ccD03: 'https://cwwp2.dot.ca.gov/data/d3/cc/ccStatusD03.json',
@@ -20,8 +21,25 @@ export const CALTRANS_ENDPOINTS = {
   lcsD10: 'https://cwwp2.dot.ca.gov/data/d10/lcs/lcsStatusD10.json',
 } as const;
 
+export type CaltransFeedKey = keyof typeof CALTRANS_ENDPOINTS;
+
+/** Plain-language names for feed failures shown to drivers. */
+export const CALTRANS_FEED_LABELS: Record<CaltransFeedKey, string> = {
+  ccD03: 'Chain controls (I-80, US-50, SR-89, SR-267)',
+  ccD10: 'Chain controls (SR-88 Carson Pass)',
+  cctvD03: 'Webcams (District 3)',
+  cctvD04: 'Webcams (Bay Area)',
+  cctvD10: 'Webcams (District 10)',
+  cmsD03: 'Highway signs (District 3)',
+  cmsD10: 'Highway signs (District 10)',
+  lcsD03: 'Lane closures (District 3)',
+  lcsD10: 'Lane closures (District 10)',
+};
+
+// UNKNOWN outranks R-0 (an unknown is never "clear") but not a known restriction.
 const CHAIN_SEVERITY_RANK: Record<ChainControlLevel, number> = {
   'R-0': 0,
+  UNKNOWN: 0.5,
   'R-1': 1,
   'R-2': 2,
   'R-3': 3,
@@ -64,32 +82,46 @@ export function buildCacheBustedImageUrl(
   return `${imageUrl}${separator}t=${refreshBucket}`;
 }
 
+// Whole-road closure wording only. "Lane closure" / "ramp closed" must not close a pass.
+const ROAD_CLOSED_TEXT =
+  /\b(road|highway|hwy|pass|route|interstate|i-80|us-50)\s+(is\s+)?closed\b|\bclosed to (all )?traffic\b|\bclosed in both directions\b/i;
+
+function levelFromCode(code: string): ChainControlLevel | null {
+  const compact = code.replace(/\s+/g, ' ');
+  if (compact === '') return null;
+  if (['ROAD CLOSED', 'RC', 'CLOSED', 'ESC'].includes(compact)) return 'CLOSED';
+  const match = /^R-?([0-3])$/.exec(compact);
+  return match ? (`R-${match[1]}` as ChainControlLevel) : null;
+}
+
+function levelFromDescription(desc: string): ChainControlLevel | null {
+  if (ROAD_CLOSED_TEXT.test(desc)) return 'CLOSED';
+  const match = /\bR-?([1-3])\b/i.exec(desc);
+  if (match) return `R-${match[1]}` as ChainControlLevel;
+  if (/no chain controls/i.test(desc)) return 'R-0';
+  return null;
+}
+
+/**
+ * Trusts the Caltrans status code first (live feeds send "R-0".."R-3" and
+ * "ROAD CLOSED"). The description can only raise the level, never lower it, and
+ * only whole-road closure wording counts. An unrecognized code with no usable
+ * description is UNKNOWN, not clear.
+ */
 export function parseChainStatusLevel(
   rawStatus?: string | null,
   rawDescription?: string | null,
 ): ChainControlLevel {
   const code = (rawStatus ?? '').trim().toUpperCase();
-  const desc = (rawDescription ?? '').trim().toUpperCase();
+  const desc = (rawDescription ?? '').trim();
 
-  if (
-    code === 'RC' ||
-    code === 'CLOSED' ||
-    code === 'ESC' ||
-    desc.includes('CLOSED') ||
-    desc.includes('CLOSURE')
-  ) {
-    return 'CLOSED';
+  const fromCode = levelFromCode(code);
+  const fromDesc = levelFromDescription(desc);
+
+  if (fromCode && fromDesc) {
+    return compareChainLevels(fromDesc, fromCode) > 0 ? fromDesc : fromCode;
   }
-  if (code === 'R-3' || code === 'R3' || desc.includes('R-3')) {
-    return 'R-3';
-  }
-  if (code === 'R-2' || code === 'R2' || desc.includes('R-2')) {
-    return 'R-2';
-  }
-  if (code === 'R-1' || code === 'R1' || desc.includes('R-1')) {
-    return 'R-1';
-  }
-  return 'R-0';
+  return fromCode ?? fromDesc ?? 'UNKNOWN';
 }
 
 function normalizeRouteCode(rawRoute?: string | null): string {
@@ -130,7 +162,11 @@ function mapRouteToCorridor(
     if (/monitor/i.test(locationName) || (latitude > 0 && latitude < 38.74)) {
       return null;
     }
-    // Truckee -> Olympic Valley -> Tahoe City (Placer / Nevada counties north of 39.14)
+    // SR-89 north of the I-80 junction (Prosser Dam, Hobart Mills → Sierraville) is not a Tahoe route
+    if (/placer|nevada/i.test(county) && latitude > 39.33) {
+      return null;
+    }
+    // Truckee -> Olympic Valley -> Tahoe City (Placer / Nevada counties, 39.14 – 39.33)
     if (/placer|nevada/i.test(county) && latitude >= 39.14) {
       return { corridorId: 'i80', subConnectorId: 'sr89_north' };
     }
@@ -193,6 +229,8 @@ export function normalizeChainControls(
         statusData.statusDescription ?? 'No chain controls are in effect.',
       ).trim(),
       updatedAt: `${statusDate} ${statusTime}`.trim(),
+      statusSince:
+        parsePacificTimestamp(statusDate, statusTime)?.toISOString() ?? null,
     });
   }
 
@@ -518,6 +556,24 @@ export interface LiveCaltransSnapshot {
   cmsSigns: NormalizedCmsSign[];
   closures: NormalizedLaneClosure[];
   feedErrors: string[];
+  failedFeeds: CaltransFeedKey[];
+  /** Oldest Caltrans "record" time across the chain-control feeds that loaded. */
+  chainFeedRecordedAt: Date | null;
+}
+
+/** Oldest recordTimestamp in a CWWP2 feed: how current Caltrans says the file is. */
+export function getFeedRecordedAt(
+  rawItems: Array<Record<string, unknown>>,
+  type: 'cc' | 'cctv' | 'cms' | 'lcs' = 'cc',
+): Date | null {
+  let oldest: Date | null = null;
+  for (const entry of rawItems) {
+    const item = (entry?.[type] ?? entry) as Record<string, any>;
+    const ts = item?.recordTimestamp;
+    const parsed = parsePacificTimestamp(ts?.recordDate, ts?.recordTime);
+    if (parsed && (!oldest || parsed < oldest)) oldest = parsed;
+  }
+  return oldest;
 }
 
 export async function fetchAllCaltransFeeds(
@@ -538,6 +594,7 @@ export async function fetchAllCaltransFeeds(
     Record<keyof typeof CALTRANS_ENDPOINTS, Array<Record<string, unknown>>>
   > = {};
   const feedErrors: string[] = [];
+  const failedFeeds: CaltransFeedKey[] = [];
 
   for (let i = 0; i < settled.length; i += 1) {
     const result = settled[i];
@@ -545,6 +602,7 @@ export async function fetchAllCaltransFeeds(
     if (result.status === 'fulfilled') {
       byKey[key] = result.value.data;
     } else {
+      failedFeeds.push(key);
       feedErrors.push(`${key}: ${result.reason?.message ?? 'fetch failed'}`);
     }
   }
@@ -564,5 +622,12 @@ export async function fetchAllCaltransFeeds(
     cmsSigns: normalizeCmsSigns(cmsRaw),
     closures: normalizeLaneClosures(lcsRaw),
     feedErrors,
+    failedFeeds,
+    chainFeedRecordedAt: [byKey.ccD03, byKey.ccD10]
+      .map((items) => (items ? getFeedRecordedAt(items) : null))
+      .reduce<Date | null>(
+        (oldest, d) => (d && (!oldest || d < oldest) ? d : oldest),
+        null,
+      ),
   };
 }
