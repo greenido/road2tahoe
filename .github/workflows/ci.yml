@@ -30,3 +30,29 @@ jobs:
 
       - name: Build production static bundle
         run: npm run build
+
+  timezones:
+    name: Tests in ${{ matrix.tz }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Caltrans times are Pacific; the app must read them the same anywhere.
+        tz: [UTC, Asia/Tokyo]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest with TZ=${{ matrix.tz }}
+        run: npm test
+        env:
+          TZ: ${{ matrix.tz }}

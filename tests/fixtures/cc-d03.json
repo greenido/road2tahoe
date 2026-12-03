@@ -1,0 +1,582 @@
+{
+ "data": [
+  {
+   "cc": {
+    "index": "3-NEV-80-R009R-E-191",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "DLI (Donner Lake Interchange)",
+     "nearbyPlace": "Norden",
+     "longitude": "-120.289410",
+     "latitude": "39.331000",
+     "elevation": "6361",
+     "direction": "East",
+     "county": "Nevada",
+     "route": "I-80",
+     "routeSuffix": "",
+     "postmilePrefix": "R",
+     "postmile": "9.00",
+     "alignment": "R",
+     "milepost": "180.12"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "09:26:00"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-NEV-80-R009R-E-191a",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "DLI (Donner Lake Interchange)",
+     "nearbyPlace": "Norden",
+     "longitude": "-120.289410",
+     "latitude": "39.331000",
+     "elevation": "6361",
+     "direction": "East",
+     "county": "Nevada",
+     "route": "I-80",
+     "routeSuffix": "",
+     "postmilePrefix": "R",
+     "postmile": "9.00",
+     "alignment": "R",
+     "milepost": "180.12"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "09:26:00"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-NEV-80-R009.68L-W-201",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "DLI (Donner Lake Interchange)",
+     "nearbyPlace": "Truckee",
+     "longitude": "-120.279310",
+     "latitude": "39.328860",
+     "elevation": "6404",
+     "direction": "West",
+     "county": "Nevada",
+     "route": "I-80",
+     "routeSuffix": "",
+     "postmilePrefix": "R",
+     "postmile": "9.68",
+     "alignment": "L",
+     "milepost": "180.95"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "09:45:11"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-80-69.22-E-190",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Kingvale",
+     "nearbyPlace": "Soda Springs",
+     "longitude": "-120.446140",
+     "latitude": "39.314210",
+     "elevation": "6076",
+     "direction": "East",
+     "county": "Placer",
+     "route": "I-80",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "69.22",
+     "alignment": "",
+     "milepost": "170.57"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "09:26:00"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-80-69.01-W-202",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Kingvale",
+     "nearbyPlace": "Soda Springs",
+     "longitude": "-120.449920",
+     "latitude": "39.313920",
+     "elevation": "6069",
+     "direction": "West",
+     "county": "Placer",
+     "route": "I-80",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "69.01",
+     "alignment": "",
+     "milepost": "170.37"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "09:45:11"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-80-33.19-E-180",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Colfax",
+     "nearbyPlace": "Colfax",
+     "longitude": "-120.949440",
+     "latitude": "39.096660",
+     "elevation": "2421",
+     "direction": "East",
+     "county": "Placer",
+     "route": "I-80",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "33.19",
+     "alignment": "",
+     "milepost": "134.68"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-19",
+      "statusTime": "09:55:12"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-ED-50-66.82-E-252",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Echo Summit (Holding only)",
+     "nearbyPlace": "South Lake Tahoe",
+     "longitude": "-120.029660",
+     "latitude": "38.813110",
+     "elevation": "7401",
+     "direction": "East",
+     "county": "El Dorado",
+     "route": "US-50",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "66.82",
+     "alignment": "",
+     "milepost": "94.98"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-19",
+      "statusTime": "09:40:46"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-ED-50-70.42-W-175",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Meyers",
+     "nearbyPlace": "South Lake Tahoe",
+     "longitude": "-120.025480",
+     "latitude": "38.849540",
+     "elevation": "6341",
+     "direction": "West",
+     "county": "El Dorado",
+     "route": "US-50",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "70.42",
+     "alignment": "",
+     "milepost": "98.58"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-21",
+      "statusTime": "10:13:25"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-267-8.719-N-246",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Kings Beach - (Jct. 267/28 - Stewart Way)",
+     "nearbyPlace": "Kings Beach",
+     "longitude": "-120.037951",
+     "latitude": "39.252740",
+     "elevation": "6538",
+     "direction": "North",
+     "county": "Placer",
+     "route": "SR-267",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "8.72",
+     "alignment": "",
+     "milepost": "10.52"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "07:21:11"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-89-21.56-S-224",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Truckee - West River St",
+     "nearbyPlace": "Truckee",
+     "longitude": "-120.203960",
+     "latitude": "39.315220",
+     "elevation": "5928",
+     "direction": "South",
+     "county": "Placer",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "21.56",
+     "alignment": "",
+     "milepost": "80.42"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-20",
+      "statusTime": "13:42:09"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-89-8.69-N-227",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Tahoe City",
+     "nearbyPlace": "Tahoe City",
+     "longitude": "-120.146960",
+     "latitude": "39.166100",
+     "elevation": "6246",
+     "direction": "North",
+     "county": "Placer",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "8.69",
+     "alignment": "",
+     "milepost": "67.55"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-20",
+      "statusTime": "12:01:09"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-NEV-89-R000.85-N-223",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Prosser Dam Road - Truckee",
+     "nearbyPlace": "Truckee",
+     "longitude": "-120.172420",
+     "latitude": "39.341420",
+     "elevation": "5977",
+     "direction": "North",
+     "county": "Nevada",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "R",
+     "postmile": "0.85",
+     "alignment": "",
+     "milepost": "81.39"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-20",
+      "statusTime": "11:23:55"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-NEV-89-5-N-221",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Hobart Mills",
+     "nearbyPlace": "Truckee",
+     "longitude": "-120.187730",
+     "latitude": "39.397970",
+     "elevation": "5853",
+     "direction": "North",
+     "county": "Nevada",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "5.00",
+     "alignment": "",
+     "milepost": "85.51"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "06:52:37"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-ED-89-15.3-N-234",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Emerald Bay",
+     "nearbyPlace": "South Lake Tahoe",
+     "longitude": "-120.085238",
+     "latitude": "38.951367",
+     "elevation": "6624",
+     "direction": "North",
+     "county": "El Dorado",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "15.30",
+     "alignment": "",
+     "milepost": "46.70"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-21",
+      "statusTime": "13:43:21"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-ALP-89-23.6-N-237",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Luther Pass",
+     "nearbyPlace": "Markleeville",
+     "longitude": "-119.939680",
+     "latitude": "38.787944",
+     "elevation": "7732",
+     "direction": "North",
+     "county": "Alpine",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "23.60",
+     "alignment": "",
+     "milepost": "31.03"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-20",
+      "statusTime": "19:25:34"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-PLA-28-0.22-E-125",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Tahoe City (SR28/89 Jct)",
+     "nearbyPlace": "Tahoe City",
+     "longitude": "-120.143396",
+     "latitude": "39.169015",
+     "elevation": "6256",
+     "direction": "East",
+     "county": "Placer",
+     "route": "SR-28",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "0.22",
+     "alignment": "",
+     "milepost": "0.14"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-20",
+      "statusTime": "12:01:57"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "3-NEV-20-R012.46-W-106",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "3",
+     "locationName": "Auburn St. On-Ramp",
+     "nearbyPlace": "Grass Valley",
+     "longitude": "-121.066594",
+     "latitude": "39.211626",
+     "elevation": "2385",
+     "direction": "West",
+     "county": "Nevada",
+     "route": "SR-20",
+     "routeSuffix": "",
+     "postmilePrefix": "R",
+     "postmile": "12.46",
+     "alignment": "",
+     "milepost": "180.28"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-02-27",
+      "statusTime": "10:05:07"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  }
+ ]
+}

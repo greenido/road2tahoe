@@ -1,0 +1,242 @@
+{
+ "data": [
+  {
+   "cc": {
+    "index": "10-AMA-88-71.3-E-13E",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "KIRKWOOD",
+     "nearbyPlace": "Kirkwood",
+     "longitude": "-120.078200",
+     "latitude": "38.700400",
+     "elevation": "7775",
+     "direction": "East",
+     "county": "Amador",
+     "route": "SR-88",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "71.30",
+     "alignment": "",
+     "milepost": "95.74"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "11:10:18"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "10-AMA-88-71.2-W-12W",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "KIRKWOOD",
+     "nearbyPlace": "Kirkwood",
+     "longitude": "-120.080170",
+     "latitude": "38.699970",
+     "elevation": "7811",
+     "direction": "West",
+     "county": "Amador",
+     "route": "SR-88",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "71.20",
+     "alignment": "",
+     "milepost": "95.64"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "11:10:18"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "10-ALP-88-1.9-E-1",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "EAST OF CAPLES LAKE - CARSON PASS",
+     "nearbyPlace": "Markleeville",
+     "longitude": "-120.043000",
+     "latitude": "38.706480",
+     "elevation": "7880",
+     "direction": "East",
+     "county": "Alpine",
+     "route": "SR-88",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "1.90",
+     "alignment": "",
+     "milepost": "97.99"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-18",
+      "statusTime": "22:42:33"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "10-ALP-89-9.95-E-1",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "MONITOR PASS",
+     "nearbyPlace": "Markleeville",
+     "longitude": "-119.726350",
+     "latitude": "38.660550",
+     "elevation": "5731",
+     "direction": "East",
+     "county": "Alpine",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "9.95",
+     "alignment": "",
+     "milepost": "17.55"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-13",
+      "statusTime": "08:01:39"
+     },
+     "status": "ROAD CLOSED",
+     "statusDescription": "Closed to traffic."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "10-ALP-89-21.6-N-02N",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "PICKETTS JUNCTION",
+     "nearbyPlace": "Markleeville",
+     "longitude": "-119.919100",
+     "latitude": "38.779400",
+     "elevation": "7083",
+     "direction": "North",
+     "county": "Alpine",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "21.60",
+     "alignment": "",
+     "milepost": "29.03"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "10:24:31"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "10-ALP-89-23.9-S-002S",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "ALP/ELD CNTY LINE LUTHER PASS",
+     "nearbyPlace": "Markleeville",
+     "longitude": "-119.942800",
+     "latitude": "38.787100",
+     "elevation": "7729",
+     "direction": "South",
+     "county": "Alpine",
+     "route": "SR-89",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "23.90",
+     "alignment": "",
+     "milepost": "31.33"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-12-01",
+      "statusTime": "10:24:31"
+     },
+     "status": "R-0",
+     "statusDescription": "No chain controls are in effect at this time."
+    }
+   }
+  },
+  {
+   "cc": {
+    "index": "10-ALP-4-3.2-E-1",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:41:03"
+    },
+    "location": {
+     "district": "10",
+     "locationName": "MOUNT REBA ROAD - EBBETTS PASS",
+     "nearbyPlace": "Arnold",
+     "longitude": "-120.014960",
+     "latitude": "38.480420",
+     "elevation": "7591",
+     "direction": "East",
+     "county": "Alpine",
+     "route": "SR-4",
+     "routeSuffix": "",
+     "postmilePrefix": "",
+     "postmile": "3.20",
+     "alignment": "",
+     "milepost": "159.92"
+    },
+    "inService": "true",
+    "statusData": {
+     "statusTimestamp": {
+      "statusDate": "2026-11-17",
+      "statusTime": "22:41:28"
+     },
+     "status": "ROAD CLOSED",
+     "statusDescription": "Closed to traffic."
+    }
+   }
+  }
+ ]
+}

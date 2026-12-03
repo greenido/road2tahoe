@@ -1,0 +1,289 @@
+{
+ "data": [
+  {
+   "lcs": {
+    "index": "T80VA-0002-2026-12-02-07:15:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:38:01",
+     "recordEpoch": "1796265481"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Farad",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Floriston",
+      "beginLongitude": "-120.035675",
+      "beginLatitude": "39.422470",
+      "beginElevation": "5275",
+      "beginDirection": "",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "29.489",
+      "beginAlignment": "",
+      "beginMilepost": "200.329"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Route 80",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Floriston",
+      "endLongitude": "-120.035467",
+      "endLatitude": "39.422404",
+      "endElevation": "5275",
+      "endDirection": "West",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "29.489",
+      "endAlignment": "",
+      "endMilepost": "200.329"
+     }
+    },
+    "closure": {
+     "closureID": "T80VA",
+     "logNumber": "2",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-02",
+      "closureRequestTime": "07:22:52",
+      "closureRequestEpoch": "1796224972",
+      "closureStartDate": "2026-12-02",
+      "closureStartTime": "07:15:00",
+      "closureStartEpoch": "1796224500",
+      "closureEndDate": "2026-12-02",
+      "closureEndTime": "19:01:00",
+      "closureEndEpoch": "1796266860",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "On Ramp",
+     "typeOfClosure": "Full",
+     "typeOfWork": "Emergency Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "All",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "true",
+      "code1097Timestamp": {
+       "code1097Date": "2026-12-02",
+       "code1097Time": "07:23:19",
+       "code1097Epoch": "1796224999"
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "C80BB-0001-2026-12-02-07:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:38:01",
+     "recordEpoch": "1796265481"
+    },
+    "location": {
+     "travelFlowDirection": "East",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Rainbow Rd",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Soda Springs",
+      "beginLongitude": "-120.499474",
+      "beginLatitude": "39.311674",
+      "beginElevation": "5915",
+      "beginDirection": "",
+      "beginCounty": "Placer",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "R",
+      "beginPostmile": "66.333",
+      "beginAlignment": "",
+      "beginMilepost": "167.692"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Beg Chain-Off Area",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Soda Springs",
+      "endLongitude": "-120.493337",
+      "endLatitude": "39.311598",
+      "endElevation": "5921",
+      "endDirection": "",
+      "endCounty": "Placer",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "R",
+      "endPostmile": "66.660",
+      "endAlignment": "",
+      "endMilepost": "168.019"
+     }
+    },
+    "closure": {
+     "closureID": "C80BB",
+     "logNumber": "1",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-01",
+      "closureRequestTime": "16:19:46",
+      "closureRequestEpoch": "1796170786",
+      "closureStartDate": "2026-12-02",
+      "closureStartTime": "07:01:00",
+      "closureStartEpoch": "1796223660",
+      "closureEndDate": "2026-12-02",
+      "closureEndTime": "17:01:00",
+      "closureEndEpoch": "1796259660",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Drainage Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "0",
+     "lanesClosed": "Median, LShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "true",
+      "code1097Timestamp": {
+       "code1097Date": "2026-12-02",
+       "code1097Time": "07:53:15",
+       "code1097Epoch": "1796226795"
+      }
+     },
+     "code1098": {
+      "isCode1098": "true",
+      "code1098Timestamp": {
+       "code1098Date": "2026-12-02",
+       "code1098Time": "14:42:12",
+       "code1098Epoch": "1796251332"
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "C5BB-0001-2026-12-07-21:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-02",
+     "recordTime": "18:38:01",
+     "recordEpoch": "1796265481"
+    },
+    "location": {
+     "travelFlowDirection": "North",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Pocket Rd",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Sacramento",
+      "beginLongitude": "-121.509235",
+      "beginLatitude": "38.481132",
+      "beginElevation": "6",
+      "beginDirection": "East",
+      "beginCounty": "Sacramento",
+      "beginRoute": "I-5",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "16.147",
+      "beginAlignment": "",
+      "beginMilepost": "511.225"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Route 5",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Sacramento",
+      "endLongitude": "-121.510425",
+      "endLatitude": "38.481381",
+      "endElevation": "22",
+      "endDirection": "North",
+      "endCounty": "Sacramento",
+      "endRoute": "I-5",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "16.147",
+      "endAlignment": "",
+      "endMilepost": "69.660"
+     }
+    },
+    "closure": {
+     "closureID": "C5BB",
+     "logNumber": "1",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-11-30",
+      "closureRequestTime": "16:56:52",
+      "closureRequestEpoch": "1796086612",
+      "closureStartDate": "2026-12-07",
+      "closureStartTime": "21:01:00",
+      "closureStartEpoch": "1796706060",
+      "closureEndDate": "2026-12-08",
+      "closureEndTime": "04:59:00",
+      "closureEndEpoch": "1796734740",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "On Ramp",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Utility Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "2, RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  }
+ ]
+}

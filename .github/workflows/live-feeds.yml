@@ -1,0 +1,32 @@
+name: Live feed check
+
+# Nightly contract check against the real Caltrans CWWP2 and NWS feeds.
+# Separate from CI so a feed outage never blocks a merge; a red run here means
+# a feed changed shape (or is down) and the parsers may need attention.
+on:
+  schedule:
+    - cron: '17 13 * * *' # 05:17 Pacific (PST), before the morning drive
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Caltrans & NWS contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run live feed checks
+        run: npm run test:live
