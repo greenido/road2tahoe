@@ -56,8 +56,11 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         try {
           const response = await fetch(request);
-          const cache = await caches.open(CACHE);
-          await cache.put('./index.html', response.clone());
+          // Never let an error page (e.g. a 404 mid-deploy) replace the offline shell.
+          if (response.ok) {
+            const cache = await caches.open(CACHE);
+            await cache.put('./index.html', response.clone());
+          }
           return response;
         } catch {
           return (await caches.match('./index.html', MATCH)) ?? Response.error();
@@ -72,6 +75,7 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(request, MATCH);
+      if (cached && url.pathname.includes('/assets/')) return cached;
       const network = fetch(request)
         .then((response) => {
           if (response.ok) cache.put(request, response.clone());
@@ -79,7 +83,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => undefined);
       if (cached) {
-        if (!url.pathname.includes('/assets/')) event.waitUntil(network);
+        event.waitUntil(network);
         return cached;
       }
       return (await network) ?? Response.error();
