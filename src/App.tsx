@@ -10,6 +10,12 @@ import { SimulatorBanner } from './components/SimulatorBanner';
 import { StickyHeader } from './components/StickyHeader';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useTahoeConditions } from './hooks/useTahoeConditions';
+import {
+  isOriginId,
+  isResortIdOrNull,
+  isTripDirection,
+  isVehicleProfile,
+} from './lib/prefs';
 import { evaluateAllResorts } from './lib/resortRoutes';
 import type {
   ActiveTab,
@@ -35,17 +41,20 @@ export function App() {
   const [originId, setOriginId] = useLocalStorage<OriginId>(
     'r2t_origin_v1',
     'los_altos',
+    isOriginId,
   );
   const [vehicle, setVehicle] = useLocalStorage<VehicleProfile>(
     'r2t_vehicle_v1',
     DEFAULT_VEHICLE,
+    isVehicleProfile,
   );
   const [tripDirection, setTripDirection] = useLocalStorage<TripDirection>(
     'r2t_trip_direction_v1',
     'to_tahoe',
+    isTripDirection,
   );
   const [selectedResortId, setSelectedResortId] =
-    useLocalStorage<ResortId | null>('r2t_resort_v1', null);
+    useLocalStorage<ResortId | null>('r2t_resort_v1', null, isResortIdOrNull);
   const [simulatorMode, setSimulatorMode] = useState<SimulatorMode>('live');
   const [camFilter, setCamFilter] = useState<CameraCorridorFilter>('all');
   const [focusedMapCorridor, setFocusedMapCorridor] =
