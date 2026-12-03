@@ -1,11 +1,30 @@
 # Road 2 Tahoe
 
+<p align="center">
+  <img src="docs/images/hero.svg" alt="Road 2 Tahoe — a night road winding through snowy Sierra peaks to Lake Tahoe" width="100%">
+</p>
+
 Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sierra webcams, **NOAA / NWS** mountain pass weather, and personal vehicle traction verdicts for Bay Area & NorCal drivers heading to Lake Tahoe.
 
 **100% client-side static SPA — zero API keys, zero backend servers required.** Configured with `base: './'` in `vite.config.ts` and inline SVG Leaflet markers so the exact same `dist/` bundle works at:
 - Local MAMP: `http://localhost:8888/road-2-tahoe/dist/` (or `/Applications/MAMP/htdocs/road-2-tahoe/dist/index.html`)
 - GitHub Pages subpath: `https://greenido.github.io/road2tahoe/`
 - Root domain `/` or Vite dev server `http://localhost:5173/`
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="68%" valign="top"><img src="docs/images/screenshot-desktop.png" alt="Desktop: Routes tab comparing I-80, US-50 and SR-89 with the easiest pass right now, chain status, summit weather and Caltrans message signs"></td>
+    <td width="32%" valign="top"><img src="docs/images/screenshot-mobile.png" alt="Mobile: Routes tab with the easiest pass card, per-corridor chain status and bottom tab bar"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Desktop — corridor comparison with live chain controls, summit weather &amp; CMS signs</sub></td>
+    <td align="center"><sub>Mobile — easiest pass for your car, one thumb away</sub></td>
+  </tr>
+</table>
 
 ---
 

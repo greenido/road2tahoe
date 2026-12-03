@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="t d">
+  <title id="t">Road 2 Tahoe</title>
+  <desc id="d">A night road winding through snowy Sierra peaks to Lake Tahoe under a full moon.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="0.45" stop-color="#0f172a"/>
+      <stop offset="0.75" stop-color="#1e3a5f"/>
+      <stop offset="1" stop-color="#2b5c86"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e0f2fe" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#e0f2fe" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tailGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f87171" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#f87171" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#075985"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#475569"/>
+      <stop offset="0.35" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#020617" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#020617" stop-opacity="0.45"/>
+      <stop offset="0.7" stop-color="#020617" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="midFill" x1="0" y1="220" x2="0" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b4d66"/>
+      <stop offset="1" stop-color="#111a2e"/>
+    </linearGradient>
+    <clipPath id="lakeClip"><rect x="0" y="296" width="1280" height="56"/></clipPath>
+    <path id="mid" d="M0 300 L110 262 L190 285 L300 235 L390 280 L480 250 L560 278 L660 228 L760 276 L850 245 L930 270 L1030 222 L1130 272 L1210 250 L1280 262 L1280 310 L0 310 Z"/>
+    <g id="pine">
+      <rect x="-3" y="-4" width="6" height="8" fill="#0b1220"/>
+      <polygon points="0,-64 -14,-38 -7,-39 -20,-16 -10,-17 -26,0 26,0 10,-17 20,-16 7,-39 14,-38" fill="#020617"/>
+      <polygon points="0,-64 -6,-52 -1,-54 4,-50 6,-52" fill="#e2e8f0"/>
+      <path d="M-14 -38 L-7 -39 M-20 -16 L-10 -17 M-26 0 L-14 -2 M14 -38 L7 -39 M20 -16 L10 -17 M26 0 L14 -2" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- sky -->
+  <rect width="1280" height="420" fill="url(#sky)"/>
+  <ellipse cx="900" cy="270" rx="520" ry="150" fill="url(#glow)"/>
+
+  <!-- stars -->
+  <g fill="#f8fafc">
+    <circle cx="520" cy="34" r="1.2" opacity="0.8"/><circle cx="610" cy="72" r="0.9" opacity="0.6"/>
+    <circle cx="690" cy="28" r="1.4" opacity="0.9"/><circle cx="760" cy="96" r="1" opacity="0.5"/>
+    <circle cx="830" cy="46" r="1.1" opacity="0.7"/><circle cx="905" cy="20" r="0.9" opacity="0.6"/>
+    <circle cx="960" cy="84" r="1.3" opacity="0.8"/><circle cx="1010" cy="40" r="0.8" opacity="0.5"/>
+    <circle cx="1190" cy="30" r="1.2" opacity="0.8"/><circle cx="1240" cy="96" r="0.9" opacity="0.6"/>
+    <circle cx="1050" cy="128" r="1" opacity="0.5"/><circle cx="720" cy="140" r="0.9" opacity="0.4"/>
+    <circle cx="880" cy="118" r="1.1" opacity="0.6"/><circle cx="560" cy="110" r="0.8" opacity="0.4"/>
+    <circle cx="1160" cy="150" r="0.9" opacity="0.5"/><circle cx="650" cy="16" r="0.8" opacity="0.5"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="1110" cy="78" r="80" fill="url(#moonGlow)"/>
+  <circle cx="1110" cy="78" r="26" fill="#f8fafc"/>
+  <circle cx="1102" cy="72" r="4" fill="#e2e8f0"/><circle cx="1118" cy="88" r="3" fill="#e2e8f0"/><circle cx="1117" cy="68" r="2" fill="#e2e8f0"/>
+
+  <!-- far range -->
+  <path d="M0 250 L90 215 L160 232 L250 190 L330 228 L420 205 L500 236 L590 185 L680 226 L760 198 L850 172 L930 215 L1010 188 L1090 222 L1170 168 L1240 205 L1280 196 L1280 310 L0 310 Z" fill="#334155" opacity="0.6"/>
+  <g fill="#cbd5e1" opacity="0.55">
+    <path d="M250 190 L234 197.5 L243 196 L250 201 L257 195 L266 197.6 Z"/>
+    <path d="M590 185 L574 194 L583 191 L590 197 L597 191 L606 192 Z"/>
+    <path d="M850 172 L830 178 L842 177 L850 183 L858 178 L870 183 Z"/>
+    <path d="M1170 168 L1154 179 L1163 176 L1170 182 L1177 175 L1186 176 Z"/>
+  </g>
+
+  <!-- near range -->
+  <use href="#mid" xlink:href="#mid" fill="url(#midFill)"/>
+  <g fill="#e2e8f0">
+    <path d="M300 235 L274 247 L286 244 L295 251 L307 243 L324 247 Z"/>
+    <path d="M480 250 L462 256 L472 255 L479 260 L488 254 L498 256 Z"/>
+    <path d="M660 228 L632 242 L645 238 L655 246 L668 238 L688 241 Z"/>
+    <path d="M850 245 L832 251 L842 250 L849 255 L858 249 L868 251 Z"/>
+    <path d="M1030 222 L1000 236 L1013 232 L1024 241 L1037 232 L1060 237 Z"/>
+  </g>
+
+  <!-- lake + reflections -->
+  <rect x="0" y="296" width="1280" height="56" fill="url(#lake)"/>
+  <g clip-path="url(#lakeClip)" opacity="0.28">
+    <use href="#mid" xlink:href="#mid" fill="#020617" transform="matrix(1 0 0 -1 0 592)"/>
+  </g>
+  <g stroke="#e0f2fe" stroke-linecap="round" opacity="0.7">
+    <line x1="1094" y1="304" x2="1126" y2="304" stroke-width="2"/>
+    <line x1="1100" y1="312" x2="1120" y2="312" stroke-width="2"/>
+    <line x1="1090" y1="320" x2="1130" y2="320" stroke-width="1.5" opacity="0.7"/>
+    <line x1="1104" y1="328" x2="1116" y2="328" stroke-width="1.5" opacity="0.6"/>
+  </g>
+  <g stroke="#7dd3fc" stroke-linecap="round" opacity="0.25" stroke-width="1.5">
+    <line x1="140" y1="308" x2="230" y2="308"/><line x1="380" y1="318" x2="500" y2="318"/>
+    <line x1="620" y1="306" x2="700" y2="306"/><line x1="900" y1="322" x2="1010" y2="322"/>
+    <line x1="1180" y1="314" x2="1250" y2="314"/>
+  </g>
+
+  <!-- foreground snow -->
+  <path d="M0 352 C 300 338, 640 348, 1280 336 L1280 420 L0 420 Z" fill="url(#ground)"/>
+  <path d="M0 352 C 300 338, 640 348, 1280 336" fill="none" stroke="#94a3b8" stroke-width="2" opacity="0.5"/>
+
+  <!-- road -->
+  <path d="M430 420 C 600 395, 760 365, 892 345 L908 345 C 850 365, 800 395, 790 420 Z" fill="#0b1120"/>
+  <path d="M430 420 C 600 395, 760 365, 892 345" fill="none" stroke="#e2e8f0" stroke-width="2.5" opacity="0.85"/>
+  <path d="M790 420 C 800 395, 850 365, 908 345" fill="none" stroke="#e2e8f0" stroke-width="2.5" opacity="0.85"/>
+  <path d="M610 420 C 700 395, 805 365, 900 345" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="16 12"/>
+
+  <!-- car heading up the pass -->
+  <ellipse cx="810" cy="382" rx="44" ry="16" fill="url(#tailGlow)"/>
+  <rect x="794" y="368" width="32" height="17" rx="5" fill="#0f172a" stroke="#475569"/>
+  <rect x="799" y="362" width="22" height="9" rx="3" fill="#1e293b"/>
+  <circle cx="799" cy="379" r="2.6" fill="#f87171"/><circle cx="821" cy="379" r="2.6" fill="#f87171"/>
+
+  <!-- pines -->
+  <use href="#pine" xlink:href="#pine" transform="translate(36 420) scale(1.35)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(92 410) scale(1)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(146 420) scale(1.2)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(212 402) scale(0.8)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(262 400) scale(0.65)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(1050 398) scale(0.7)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(1104 408) scale(0.95)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(1166 420) scale(1.25)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(1228 412) scale(1.05)"/>
+  <use href="#pine" xlink:href="#pine" transform="translate(1272 420) scale(1.4)"/>
+
+  <!-- snowfall -->
+  <g fill="#f8fafc">
+    <circle cx="330" cy="60" r="1.6" opacity="0.5"/><circle cx="410" cy="150" r="2" opacity="0.6"/>
+    <circle cx="470" cy="90" r="1.4" opacity="0.5"/><circle cx="545" cy="200" r="2.2" opacity="0.7"/>
+    <circle cx="600" cy="140" r="1.5" opacity="0.5"/><circle cx="680" cy="190" r="1.8" opacity="0.6"/>
+    <circle cx="740" cy="60" r="1.4" opacity="0.4"/><circle cx="800" cy="230" r="2.4" opacity="0.7"/>
+    <circle cx="870" cy="150" r="1.6" opacity="0.5"/><circle cx="940" cy="250" r="2" opacity="0.6"/>
+    <circle cx="990" cy="110" r="1.5" opacity="0.5"/><circle cx="1060" cy="190" r="2.2" opacity="0.6"/>
+    <circle cx="1140" cy="240" r="1.8" opacity="0.6"/><circle cx="1210" cy="140" r="1.6" opacity="0.5"/>
+    <circle cx="1250" cy="260" r="2.4" opacity="0.7"/><circle cx="700" cy="300" r="1.8" opacity="0.5"/>
+    <circle cx="980" cy="370" r="2.6" opacity="0.7"/><circle cx="380" cy="380" r="2.4" opacity="0.6"/>
+    <circle cx="560" cy="330" r="2" opacity="0.6"/><circle cx="1180" cy="330" r="2" opacity="0.6"/>
+    <circle cx="300" cy="250" r="1.8" opacity="0.5"/><circle cx="40" cy="280" r="2" opacity="0.5"/>
+  </g>
+
+  <!-- text panel -->
+  <rect width="1280" height="300" fill="url(#fade)"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <circle cx="70" cy="47" r="5" fill="#22c55e"/>
+    <circle cx="70" cy="47" r="9" fill="#22c55e" opacity="0.25"/>
+    <text x="86" y="52" font-size="13" font-weight="700" letter-spacing="3" fill="#38bdf8">LIVE · CALTRANS · NOAA / NWS</text>
+    <text x="62" y="112" font-size="62" font-weight="800" fill="#f8fafc" letter-spacing="-1">Road <tspan fill="#38bdf8">2</tspan> Tahoe</text>
+    <text x="64" y="148" font-size="19" fill="#cbd5e1">Chain controls, pass weather &amp; webcams for the drive to the lake.</text>
+
+    <g font-size="14" font-weight="600" fill="#e2e8f0">
+      <rect x="64" y="170" width="200" height="30" rx="15" fill="#0f172a" fill-opacity="0.8" stroke="#334155"/>
+      <circle cx="82" cy="185" r="5" fill="#22c55e"/>
+      <text x="94" y="190">I-80 Donner · 7,259 ft</text>
+
+      <rect x="276" y="170" width="194" height="30" rx="15" fill="#0f172a" fill-opacity="0.8" stroke="#334155"/>
+      <circle cx="294" cy="185" r="5" fill="#f59e0b"/>
+      <text x="306" y="190">US-50 Echo · 7,382 ft</text>
+
+      <rect x="482" y="170" width="212" height="30" rx="15" fill="#0f172a" fill-opacity="0.8" stroke="#334155"/>
+      <circle cx="500" cy="185" r="5" fill="#ef4444"/>
+      <text x="512" y="190">SR-88 Carson · 8,574 ft</text>
+    </g>
+  </g>
+</svg>
