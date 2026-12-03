@@ -121,7 +121,7 @@ export function PrepTab({
                     {scenario.label}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${
+                    className={`rounded-full px-2 py-0.5 text-[0.625rem] font-black uppercase ${
                       isLiveCard
                         ? 'bg-emerald-500/20 text-emerald-300'
                         : 'bg-amber-400 text-slate-950'
@@ -130,7 +130,7 @@ export function PrepTab({
                     {scenario.shortBadge}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] text-slate-400 leading-snug">
+                <p className="mt-1.5 text-[0.6875rem] text-slate-400 leading-snug">
                   {scenario.summary}
                 </p>
               </button>
@@ -164,16 +164,16 @@ export function PrepTab({
                 >
                   {rule.level}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-400">
+                <span className="text-[0.6875rem] font-semibold text-slate-400">
                   {rule.speedLimit}
                 </span>
               </div>
               <h3 className="text-xs font-bold text-white">{rule.title}</h3>
-              <p className="text-[11px] text-slate-300 leading-snug">
+              <p className="text-[0.6875rem] text-slate-300 leading-snug">
                 <strong className="text-emerald-300">Exempt from installing:</strong>{' '}
                 {rule.exempt}
               </p>
-              <p className="text-[11px] text-slate-400 leading-snug">
+              <p className="text-[0.6875rem] text-slate-400 leading-snug">
                 <strong className="text-amber-300">Required:</strong>{' '}
                 {rule.mandatory}
               </p>
@@ -262,11 +262,11 @@ export function PrepTab({
                     {item.label}
                   </p>
                   <div className="mt-1 flex items-center gap-1.5">
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[0.625rem] font-semibold text-slate-400">
                       {item.category}
                     </span>
                     {item.essential && (
-                      <span className="text-[10px] font-semibold text-sky-400">
+                      <span className="text-[0.625rem] font-semibold text-sky-400">
                         Essential
                       </span>
                     )}

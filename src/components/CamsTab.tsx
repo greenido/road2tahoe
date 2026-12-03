@@ -70,14 +70,14 @@ export function CamsTab({
           <div className="flex items-center gap-2">
             <span
               data-testid="cam-refresh-countdown"
-              className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300 tabular-nums"
+              className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-slate-300 tabular-nums"
             >
               Auto-refresh in {secondsUntilRefresh}s
             </span>
             <button
               type="button"
               onClick={onRefreshNow}
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-sky-500/20 border border-sky-400/50 px-3 text-[13px] font-bold text-sky-200 hover:bg-sky-500/30 transition"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-sky-500/20 border border-sky-400/50 px-3 text-[0.8125rem] font-bold text-sky-200 hover:bg-sky-500/30 transition"
             >
               <RefreshCw className="h-3 w-3" />
               Reload Stills
@@ -94,7 +94,7 @@ export function CamsTab({
                 key={opt.id}
                 type="button"
                 onClick={() => onSelectFilter(opt.id)}
-                className={`min-h-11 shrink-0 rounded-full border px-3.5 text-[13px] font-bold transition ${
+                className={`min-h-11 shrink-0 rounded-full border px-3.5 text-[0.8125rem] font-bold transition ${
                   active
                     ? 'border-sky-400 bg-sky-500 text-slate-950'
                     : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500'
@@ -115,14 +115,14 @@ export function CamsTab({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter by summit, town, or highway (e.g. Donner, Kingvale, Echo)..."
-              className="h-11 w-full rounded-lg border border-slate-800 bg-slate-950 pl-9 pr-2.5 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              className="h-11 w-full rounded-lg border border-slate-800 bg-slate-950 pl-9 pr-2.5 text-[0.8125rem] text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={() => setHighElevationOnly((prev) => !prev)}
             aria-pressed={highElevationOnly}
-            className={`h-11 rounded-lg border px-3 text-[13px] font-semibold transition ${
+            className={`h-11 rounded-lg border px-3 text-[0.8125rem] font-semibold transition ${
               highElevationOnly
                 ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
                 : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'

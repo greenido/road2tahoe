@@ -18,7 +18,7 @@ export function ResortPicker({ value, onChange }: ResortPickerProps) {
         data-testid="resort-picker"
         value={value ?? ''}
         onChange={(e) => onChange((e.target.value || null) as ResortId | null)}
-        className="h-12 w-full appearance-none rounded-lg border border-sky-500/40 bg-slate-900 pl-11 pr-3 text-[15px] font-bold text-white focus:border-sky-400 focus:outline-none"
+        className="h-12 w-full appearance-none rounded-lg border border-sky-500/40 bg-slate-900 pl-11 pr-3 text-[0.9375rem] font-bold text-white focus:border-sky-400 focus:outline-none"
       >
         <option value="">Where are you skiing? (compare all passes)</option>
         {CORRIDOR_CONFIGS.map((corridor) => {

@@ -30,7 +30,7 @@ function RouteBlock({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+        <span className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400">
           {label}
         </span>
         <ChainBadge level={route.chainLevel} size="sm" />
@@ -43,9 +43,9 @@ function RouteBlock({
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <VerdictBadge code={route.verdict.code} tone={route.verdict.tone} />
-        <span className="text-[13px] text-slate-100">{route.verdict.headline}</span>
+        <span className="text-[0.8125rem] text-slate-100">{route.verdict.headline}</span>
       </div>
-      <p className="flex items-center gap-1.5 text-[13px] text-slate-300">
+      <p className="flex items-center gap-1.5 text-[0.8125rem] text-slate-300">
         <Clock className="h-4 w-4 text-sky-400" />
         <strong className="tabular-nums text-white">{route.formattedDuration}</strong>
         <span>
@@ -71,7 +71,7 @@ function RouteBlock({
           target="_blank"
           rel="noopener noreferrer"
           data-testid={`resort-google-${id}`}
-          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-bold transition ${
+          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[0.8125rem] font-bold transition ${
             featured
               ? 'bg-sky-500 text-slate-950 hover:bg-sky-400'
               : 'border border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700'
@@ -84,7 +84,7 @@ function RouteBlock({
           href={route.appleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[13px] font-bold text-slate-100 hover:bg-slate-700 transition"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[0.8125rem] font-bold text-slate-100 hover:bg-slate-700 transition"
         >
           <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
           Apple
@@ -93,7 +93,7 @@ function RouteBlock({
           href={route.wazeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[13px] font-bold text-slate-100 hover:bg-slate-700 transition"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[0.8125rem] font-bold text-slate-100 hover:bg-slate-700 transition"
         >
           <Car className="h-4 w-4 shrink-0 text-sky-400" />
           Waze
@@ -128,7 +128,7 @@ export function ResortRouteCard({ status, onClear }: ResortRouteCardProps) {
           <h2 className="text-base font-extrabold text-white leading-tight">
             {goingHome ? `Home from ${resort.shortName}` : resort.name}
           </h2>
-          <p className="mt-0.5 text-[13px] text-slate-300">
+          <p className="mt-0.5 text-[0.8125rem] text-slate-300">
             Base {resort.baseElevationFt.toLocaleString()} ft ·{' '}
             <a
               href={resort.conditionsUrl}
@@ -155,7 +155,7 @@ export function ResortRouteCard({ status, onClear }: ResortRouteCardProps) {
       {recommendationReason && (
         <p
           data-testid="resort-recommendation-reason"
-          className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-2 text-[13px] font-semibold text-amber-100"
+          className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-2 text-[0.8125rem] font-semibold text-amber-100"
         >
           Take the backup route: {recommendationReason}
         </p>

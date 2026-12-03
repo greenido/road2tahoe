@@ -53,7 +53,7 @@ export function FeedStatusBanner({
         ) : (
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
         )}
-        <div className="min-w-0 flex-1 text-[13px] leading-snug">
+        <div className="min-w-0 flex-1 text-[0.8125rem] leading-snug">
           <p className="font-extrabold">{title}</p>
           <p className="opacity-90">{body}</p>
         </div>
@@ -61,7 +61,7 @@ export function FeedStatusBanner({
           type="button"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-current/40 px-3 text-[13px] font-bold disabled:opacity-60"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-current/40 px-3 text-[0.8125rem] font-bold disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
           Retry

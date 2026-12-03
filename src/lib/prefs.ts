@@ -4,9 +4,32 @@ import { VEHICLE_DRIVETRAIN_OPTIONS } from './verdict';
 import type {
   OriginId,
   ResortId,
+  TextSize,
   TripDirection,
   VehicleProfile,
 } from '../types/tahoe';
+
+/**
+ * Text sizes in the order the header button steps through them. `scale` is
+ * applied as a percentage of the root font size, so it stacks on top of the
+ * reader's own browser setting instead of replacing it.
+ */
+export const TEXT_SIZES: { id: TextSize; label: string; scale: number }[] = [
+  { id: 'normal', label: 'Normal', scale: 1 },
+  { id: 'large', label: 'Large', scale: 1.125 },
+  { id: 'larger', label: 'Larger', scale: 1.25 },
+  { id: 'largest', label: 'Largest', scale: 1.5 },
+];
+
+export function isTextSize(value: unknown): value is TextSize {
+  return TEXT_SIZES.some((s) => s.id === value);
+}
+
+/** The next size up, wrapping from the largest back to normal. */
+export function nextTextSize(current: TextSize): TextSize {
+  const index = TEXT_SIZES.findIndex((s) => s.id === current);
+  return TEXT_SIZES[(index + 1) % TEXT_SIZES.length].id;
+}
 
 /**
  * Checks for values read back from localStorage. Saved values can be stale

@@ -50,7 +50,7 @@ export function CameraImage({
       >
         <CameraOff className="h-6 w-6 text-slate-500 mb-1.5" />
         <p className="text-xs font-medium text-slate-300">{camera.name}</p>
-        <p className="text-[11px] text-slate-500 mt-0.5">
+        <p className="text-[0.6875rem] text-slate-500 mt-0.5">
           Caltrans camera temporarily offline ({camera.elevationFt.toLocaleString()} ft)
         </p>
       </div>
@@ -89,7 +89,7 @@ export function CameraImage({
             <p className="truncate text-xs font-semibold text-white">
               {camera.name}
             </p>
-            <p className="flex items-center gap-1.5 text-[10px] text-slate-300">
+            <p className="flex items-center gap-1.5 text-[0.625rem] text-slate-300">
               <span className="inline-flex items-center gap-0.5 font-medium text-sky-300">
                 <Mountain className="h-3 w-3" />
                 {camera.elevationFt.toLocaleString()} ft
@@ -99,7 +99,7 @@ export function CameraImage({
             </p>
           </div>
           {onSelect && (
-            <span className="inline-flex items-center gap-1 rounded bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-medium text-slate-200 border border-slate-700/80">
+            <span className="inline-flex items-center gap-1 rounded bg-slate-900/85 px-1.5 py-0.5 text-[0.625rem] font-medium text-slate-200 border border-slate-700/80">
               <Maximize2 className="h-3 w-3 text-sky-400" />
               Zoom
             </span>
@@ -107,10 +107,10 @@ export function CameraImage({
         </div>
       </div>
       <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1.5">
-        <span className="rounded bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 border border-slate-700/80">
+        <span className="rounded bg-slate-950/85 px-1.5 py-0.5 text-[0.625rem] font-bold text-sky-300 border border-slate-700/80">
           {camera.route}
         </span>
-        <span className="inline-flex items-center gap-1 rounded bg-slate-950/85 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 border border-slate-700/80">
+        <span className="inline-flex items-center gap-1 rounded bg-slate-950/85 px-1.5 py-0.5 text-[0.625rem] font-medium text-emerald-300 border border-slate-700/80">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           LIVE
         </span>
