@@ -92,7 +92,7 @@ export function BestRouteCard({ corridors }: BestRouteCardProps) {
               <button
                 type="button"
                 onClick={() => scrollToCorridor(c.config.id)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 text-left text-[13px] hover:border-slate-600"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 text-left text-[0.8125rem] hover:border-slate-600"
               >
                 <span className="font-bold text-slate-200">{c.config.badge}</span>
                 <span className="flex items-center gap-1.5">

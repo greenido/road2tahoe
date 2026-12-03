@@ -46,7 +46,7 @@ export function MobileNavBar({
               <Icon className="h-5 w-5 mb-0.5" />
               <span>{tab.label}</span>
               {tab.id === 'cams' && camCount > 0 && (
-                <span className="absolute top-1 right-3 rounded-full bg-slate-800 px-1 text-[10px] font-bold text-sky-300">
+                <span className="absolute top-1 right-3 rounded-full bg-slate-800 px-1 text-[0.625rem] font-bold text-sky-300">
                   {camCount}
                 </span>
               )}

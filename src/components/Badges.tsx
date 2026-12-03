@@ -28,7 +28,7 @@ export function ChainBadge({
 
   const sizeClass =
     size === 'sm'
-      ? 'px-1.5 py-0.5 text-[10px]'
+      ? 'px-1.5 py-0.5 text-[0.625rem]'
       : 'px-2.5 py-0.5 text-xs';
 
   return (

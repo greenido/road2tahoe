@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { CameraModal } from './components/CameraModal';
 import { CamsTab } from './components/CamsTab';
 import { FeedStatusBanner } from './components/FeedStatusBanner';
@@ -13,8 +13,11 @@ import { useTahoeConditions } from './hooks/useTahoeConditions';
 import {
   isOriginId,
   isResortIdOrNull,
+  isTextSize,
   isTripDirection,
   isVehicleProfile,
+  nextTextSize,
+  TEXT_SIZES,
 } from './lib/prefs';
 import { evaluateAllResorts } from './lib/resortRoutes';
 import type {
@@ -26,6 +29,7 @@ import type {
   OriginId,
   ResortId,
   SimulatorMode,
+  TextSize,
   TripDirection,
   VehicleDrivetrain,
   VehicleProfile,
@@ -55,6 +59,22 @@ export function App() {
   );
   const [selectedResortId, setSelectedResortId] =
     useLocalStorage<ResortId | null>('r2t_resort_v1', null, isResortIdOrNull);
+  const [textSize, setTextSize] = useLocalStorage<TextSize>(
+    'r2t_text_size_v1',
+    'normal',
+    isTextSize,
+  );
+
+  // Every size in the UI is in rem, so scaling the root enlarges all of it.
+  // Layout effect: applied before paint, so a saved size never flashes small.
+  useLayoutEffect(() => {
+    const scale = TEXT_SIZES.find((s) => s.id === textSize)?.scale ?? 1;
+    const root = document.documentElement;
+    root.style.fontSize = scale === 1 ? '' : `${scale * 100}%`;
+    return () => {
+      root.style.fontSize = '';
+    };
+  }, [textSize]);
   const [simulatorMode, setSimulatorMode] = useState<SimulatorMode>('live');
   const [camFilter, setCamFilter] = useState<CameraCorridorFilter>('all');
   const [focusedMapCorridor, setFocusedMapCorridor] =
@@ -190,6 +210,8 @@ export function App() {
         feedHealth={feedHealth}
         isRefreshing={isRefreshing}
         onRefresh={refreshAll}
+        textSize={textSize}
+        onCycleTextSize={() => setTextSize(nextTextSize)}
       />
 
       {simulatorMode === 'live' && (

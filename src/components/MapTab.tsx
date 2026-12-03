@@ -64,7 +64,7 @@ function createPassDivIcon(
   const bg = getChainHexColor(level);
   const tempLabel = tempF !== null ? `${tempF}°F` : '';
   const html = `
-    <div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:9999px;background:#0f172a;border:2px solid ${bg};color:#f8fafc;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.55);">
+    <div style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:9999px;background:#0f172a;border:2px solid ${bg};color:#f8fafc;font-size:0.625rem;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.55);">
       <span style="width:7px;height:7px;border-radius:9999px;background:${bg};display:inline-block;"></span>
       <span>${escapeHtml(highway)}</span>
       <span style="color:#7dd3fc;">${escapeHtml(level === 'UNKNOWN' ? 'NO DATA' : level)}</span>
@@ -217,9 +217,9 @@ export function MapTab({
       })
         .bindPopup(
           `<div style="min-width:180px">
-            <div style="font-weight:800;font-size:13px">${escapeHtml(status.config.name)}</div>
-            <div style="font-size:11px;color:#7dd3fc;margin-top:2px">${escapeHtml(status.chainLevel === 'UNKNOWN' ? 'NO DATA' : status.chainLevel)} • ${escapeHtml(status.verdict.code)}</div>
-            <div style="font-size:11px;color:#cbd5e1;margin-top:4px">${escapeHtml(status.statusSummary)}</div>
+            <div style="font-weight:800;font-size:0.8125rem">${escapeHtml(status.config.name)}</div>
+            <div style="font-size:0.6875rem;color:#7dd3fc;margin-top:2px">${escapeHtml(status.chainLevel === 'UNKNOWN' ? 'NO DATA' : status.chainLevel)} • ${escapeHtml(status.verdict.code)}</div>
+            <div style="font-size:0.6875rem;color:#cbd5e1;margin-top:4px">${escapeHtml(status.statusSummary)}</div>
           </div>`,
         )
         .addTo(group);
@@ -238,7 +238,7 @@ export function MapTab({
       opacity: 0.95,
     })
       .bindPopup(
-        `<div><strong>SR-267 Brockway Summit (7,199 ft)</strong><br/><span style="font-size:11px;color:#7dd3fc">Status: ${escapeHtml(sr267Level === 'UNKNOWN' ? 'NO DATA' : sr267Level)}</span></div>`,
+        `<div><strong>SR-267 Brockway Summit (7,199 ft)</strong><br/><span style="font-size:0.6875rem;color:#7dd3fc">Status: ${escapeHtml(sr267Level === 'UNKNOWN' ? 'NO DATA' : sr267Level)}</span></div>`,
       )
       .addTo(group);
 
@@ -253,17 +253,17 @@ export function MapTab({
       const popup = document.createElement('div');
       popup.style.minWidth = '190px';
       popup.innerHTML = `
-        <div style="font-weight:800;font-size:13px">${escapeHtml(resort.name)}</div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:2px">Base ${resort.baseElevationFt.toLocaleString()} ft</div>
-        <div style="font-size:11px;color:#7dd3fc;margin-top:4px">${escapeHtml(route.route.via)}</div>
-        <div style="font-size:11px;color:#cbd5e1;margin-top:2px">${escapeHtml(levelLabel)} • ${escapeHtml(route.verdict.code)} • ${escapeHtml(route.formattedDuration)}</div>
-        <a href="${escapeHtml(resort.conditionsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:12px;color:#7dd3fc;font-weight:700">Snow report ↗</a>
+        <div style="font-weight:800;font-size:0.8125rem">${escapeHtml(resort.name)}</div>
+        <div style="font-size:0.6875rem;color:#94a3b8;margin-top:2px">Base ${resort.baseElevationFt.toLocaleString()} ft</div>
+        <div style="font-size:0.6875rem;color:#7dd3fc;margin-top:4px">${escapeHtml(route.route.via)}</div>
+        <div style="font-size:0.6875rem;color:#cbd5e1;margin-top:2px">${escapeHtml(levelLabel)} • ${escapeHtml(route.verdict.code)} • ${escapeHtml(route.formattedDuration)}</div>
+        <a href="${escapeHtml(resort.conditionsUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:0.75rem;color:#7dd3fc;font-weight:700">Snow report ↗</a>
       `;
       const routeBtn = document.createElement('button');
       routeBtn.type = 'button';
       routeBtn.textContent = 'Route me here';
       routeBtn.style.cssText =
-        'display:block;margin-top:8px;width:100%;min-height:44px;border-radius:8px;background:#0ea5e9;color:#020617;font-size:13px;font-weight:800;cursor:pointer;border:none;';
+        'display:block;margin-top:8px;width:100%;min-height:44px;border-radius:8px;background:#0ea5e9;color:#020617;font-size:0.8125rem;font-weight:800;cursor:pointer;border:none;';
       routeBtn.addEventListener('click', () => {
         onSelectResortRef.current(resort.id);
       });
@@ -292,15 +292,15 @@ export function MapTab({
       const popupContainer = document.createElement('div');
       popupContainer.style.minWidth = '200px';
       popupContainer.innerHTML = `
-        <div style="font-weight:700;font-size:12px;margin-bottom:4px">${escapeHtml(cam.name)}</div>
-        <div style="font-size:10px;color:#94a3b8;margin-bottom:6px">${escapeHtml(cam.route)} • ${cam.elevationFt.toLocaleString()} ft • MP ${cam.milepost.toFixed(1)}</div>
+        <div style="font-weight:700;font-size:0.75rem;margin-bottom:4px">${escapeHtml(cam.name)}</div>
+        <div style="font-size:0.625rem;color:#94a3b8;margin-bottom:6px">${escapeHtml(cam.route)} • ${cam.elevationFt.toLocaleString()} ft • MP ${cam.milepost.toFixed(1)}</div>
         <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(cam.name)}" style="width:100%;height:112px;object-fit:cover;border-radius:6px;border:1px solid #334155;" />
       `;
       const zoomBtn = document.createElement('button');
       zoomBtn.type = 'button';
       zoomBtn.textContent = 'Open Fullscreen Cam';
       zoomBtn.style.cssText =
-        'margin-top:6px;width:100%;padding:4px 8px;border-radius:6px;background:#0ea5e9;color:#020617;font-size:11px;font-weight:700;cursor:pointer;border:none;';
+        'margin-top:6px;width:100%;padding:4px 8px;border-radius:6px;background:#0ea5e9;color:#020617;font-size:0.6875rem;font-weight:700;cursor:pointer;border:none;';
       zoomBtn.addEventListener('click', () => {
         onZoomCameraRef.current(cam);
       });
@@ -319,9 +319,9 @@ export function MapTab({
       })
         .bindPopup(
           `<div style="min-width:175px">
-            <div style="font-weight:800;font-size:13px">${escapeHtml(pass.name)} (${pass.elevationFt.toLocaleString()} ft)</div>
-            <div style="font-size:11px;color:#7dd3fc;margin-top:2px">${escapeHtml(pass.highway)} • Chain Control: ${escapeHtml(level)}</div>
-            <div style="font-size:11px;color:#cbd5e1;margin-top:3px">${
+            <div style="font-weight:800;font-size:0.8125rem">${escapeHtml(pass.name)} (${pass.elevationFt.toLocaleString()} ft)</div>
+            <div style="font-size:0.6875rem;color:#7dd3fc;margin-top:2px">${escapeHtml(pass.highway)} • Chain Control: ${escapeHtml(level)}</div>
+            <div style="font-size:0.6875rem;color:#cbd5e1;margin-top:3px">${
               weather?.tempF != null
                 ? `${weather.tempF}°F • Wind ${escapeHtml(weather.windSpeed)} • ${escapeHtml(weather.shortForecast)}`
                 : 'Live NOAA summit station'
@@ -391,7 +391,7 @@ export function MapTab({
         </div>
 
         {/* Chain Color Legend */}
-        <div className="flex items-center gap-2.5 text-[11px] text-slate-300">
+        <div className="flex items-center gap-2.5 text-[0.6875rem] text-slate-300">
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
             R-0
@@ -493,7 +493,7 @@ export function MapTab({
                     />
                   </div>
 
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="mt-1.5 flex items-center justify-between text-[0.6875rem] text-slate-400">
                     <span>
                       {weather?.tempF != null
                         ? `${weather.tempF}°F • ${weather.shortForecast}`

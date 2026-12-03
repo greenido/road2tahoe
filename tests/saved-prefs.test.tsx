@@ -46,6 +46,8 @@ const BAD_VALUES: Array<[string, string]> = [
   ['r2t_resort_v1', '{"id":"palisades"}'],
   ['r2t_winter_gear_v1', '"not-an-array"'],
   ['r2t_trip_direction_v1', '{not json'],
+  ['r2t_text_size_v1', '"huge"'],
+  ['r2t_text_size_v1', '1.5'],
 ];
 
 describe('Bad saved preferences never crash the app', () => {
@@ -71,6 +73,7 @@ describe('Bad saved preferences never crash the app', () => {
       'true',
     );
     expect(screen.getByTestId('resort-picker')).toHaveValue('');
+    expect(document.documentElement.style.fontSize).toBe('');
 
     // Every tab still renders with the bad value in place
     for (const tab of ['cams', 'map', 'prep', 'routes']) {
@@ -135,5 +138,68 @@ describe('Trip direction toggle keyboard behavior (ARIA radio group)', () => {
     // Other keys do nothing
     fireEvent.keyDown(toTahoe, { key: 'a' });
     expect(toTahoe).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('Text size control', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.stubGlobal('fetch', okFetch());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('steps through larger sizes, saves the choice, and wraps back to normal', () => {
+    const { unmount } = render(<App />);
+    const button = screen.getByTestId('text-size-button');
+    const root = document.documentElement;
+
+    expect(root.style.fontSize).toBe('');
+    expect(button).toHaveAccessibleName('Text size: Normal. Change to Large');
+
+    fireEvent.click(button);
+    expect(root.style.fontSize).toBe('112.5%');
+    expect(window.localStorage.getItem('r2t_text_size_v1')).toBe('"large"');
+
+    fireEvent.click(button);
+    expect(root.style.fontSize).toBe('125%');
+    fireEvent.click(button);
+    expect(root.style.fontSize).toBe('150%');
+    expect(button).toHaveAccessibleName('Text size: Largest. Change to Normal');
+
+    fireEvent.click(button);
+    expect(root.style.fontSize).toBe('');
+    expect(window.localStorage.getItem('r2t_text_size_v1')).toBe('"normal"');
+
+    fireEvent.click(button);
+    unmount();
+    // Unmounting removes the override so it can't leak.
+    expect(root.style.fontSize).toBe('');
+  });
+
+  it('restores a saved size on load', () => {
+    window.localStorage.setItem('r2t_text_size_v1', '"larger"');
+    render(<App />);
+    expect(document.documentElement.style.fontSize).toBe('125%');
+    expect(screen.getByTestId('text-size-button')).toHaveAccessibleName(
+      'Text size: Larger. Change to Largest',
+    );
+  });
+
+  it('uses no fixed-pixel font sizes, which the control could not scale', () => {
+    const sources = import.meta.glob('../src/**/*.{ts,tsx,css}', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(10);
+    const offenders = Object.entries(sources).flatMap(([file, src]) =>
+      (src.match(/text-\[\d+(\.\d+)?px\]|font-size:\s*\d+(\.\d+)?px/g) ?? []).map(
+        (hit) => `${file}: ${hit}`,
+      ),
+    );
+    expect(offenders).toEqual([]);
   });
 });

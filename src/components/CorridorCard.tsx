@@ -115,7 +115,7 @@ export function CorridorCard({
                   type="button"
                   data-testid={`resort-chip-${resort.id}`}
                   onClick={() => onSelectResort?.(resort.id)}
-                  className="inline-flex min-h-11 items-center rounded-full border border-slate-700 bg-slate-950 px-3.5 text-[13px] font-semibold text-slate-200 hover:border-sky-400/60 hover:text-white"
+                  className="inline-flex min-h-11 items-center rounded-full border border-slate-700 bg-slate-950 px-3.5 text-[0.8125rem] font-semibold text-slate-200 hover:border-sky-400/60 hover:text-white"
                 >
                   {resort.shortName}
                 </button>
@@ -127,7 +127,7 @@ export function CorridorCard({
             {oppositeChainLevel && oppositeChainLevel !== chainLevel && (
               <span
                 data-testid={`opposite-direction-${config.id}`}
-                className="text-[10px] font-semibold text-slate-400"
+                className="text-[0.625rem] font-semibold text-slate-400"
               >
                 {travel.tripDirection === 'home' ? 'To Tahoe' : 'Return trip'}:{' '}
                 {oppositeChainLevel === 'UNKNOWN' ? 'no data' : oppositeChainLevel}
@@ -141,7 +141,7 @@ export function CorridorCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <VerdictBadge code={verdict.code} tone={verdict.tone} />
-              <span className="text-[13px] font-semibold text-slate-100">
+              <span className="text-[0.8125rem] font-semibold text-slate-100">
                 {verdict.headline}
               </span>
             </div>
@@ -164,7 +164,7 @@ export function CorridorCard({
               {travel.delayReason}
             </span>
             {verdict.maxSpeedMph && (
-              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-400/30">
+              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[0.625rem] font-bold text-amber-300 border border-amber-400/30">
                 MAX {verdict.maxSpeedMph} MPH ZONE
               </span>
             )}
@@ -217,7 +217,7 @@ export function CorridorCard({
         {/* Summit Weather Strip (NOAA / NWS) */}
         <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center">
           <div className="px-1">
-            <div className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+            <div className="flex items-center justify-center gap-1 text-[0.625rem] uppercase tracking-wider text-slate-400">
               <Thermometer className="h-3 w-3 text-sky-400" />
               Summit
             </div>
@@ -226,7 +226,7 @@ export function CorridorCard({
             </p>
           </div>
           <div className="border-x border-slate-800 px-1">
-            <div className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+            <div className="flex items-center justify-center gap-1 text-[0.625rem] uppercase tracking-wider text-slate-400">
               <Wind className="h-3 w-3 text-sky-400" />
               Ridge Wind
             </div>
@@ -238,7 +238,7 @@ export function CorridorCard({
             </p>
           </div>
           <div className="px-1">
-            <div className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+            <div className="flex items-center justify-center gap-1 text-[0.625rem] uppercase tracking-wider text-slate-400">
               <CloudSnow className="h-3 w-3 text-sky-400" />
               {weather.source === 'simulated' ? 'Sim NWS' : 'NWS Live'}
             </div>
@@ -251,7 +251,7 @@ export function CorridorCard({
         {/* Active Overhead Highway Sign (CMS) Preview */}
         {cmsSigns.length > 0 && (
           <div className="rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 font-mono">
-            <div className="flex items-center justify-between text-[10px] text-slate-400 font-sans mb-1">
+            <div className="flex items-center justify-between text-[0.625rem] text-slate-400 font-sans mb-1">
               <span className="font-semibold text-amber-300/90">
                 CMS Sign • {cmsSigns[0].locationName} ({cmsSigns[0].direction})
               </span>
@@ -287,7 +287,7 @@ export function CorridorCard({
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-2 text-[13px] font-bold text-slate-950 hover:bg-sky-400 transition shadow-sm"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-sky-500 px-2 text-[0.8125rem] font-bold text-slate-950 hover:bg-sky-400 transition shadow-sm"
           >
             <Navigation className="h-4 w-4 shrink-0" />
             Google
@@ -296,7 +296,7 @@ export function CorridorCard({
             href={appleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[13px] font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[0.8125rem] font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
           >
             <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
             Apple
@@ -306,7 +306,7 @@ export function CorridorCard({
             target="_blank"
             rel="noopener noreferrer"
             data-testid={`waze-link-${config.id}`}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[13px] font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 text-[0.8125rem] font-bold text-slate-100 hover:border-slate-500 hover:bg-slate-700 transition"
           >
             <Car className="h-4 w-4 shrink-0 text-sky-400" />
             Waze
@@ -324,7 +324,7 @@ export function CorridorCard({
         )}
 
         {/* Footer Action Bar: Expand Details / All Corridor Cams / View on Map */}
-        <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-1 text-[13px]">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-1 text-[0.8125rem]">
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
@@ -377,7 +377,7 @@ export function CorridorCard({
                 {activeCheckpoints.slice(0, 6).map((cp) => (
                   <li
                     key={cp.id}
-                    className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300"
+                    className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-slate-300"
                   >
                     <ChainBadge level={cp.level} size="sm" />
                     <span className="font-semibold">{cp.locationName}</span>
@@ -393,7 +393,7 @@ export function CorridorCard({
                 ))}
               </ul>
             )}
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[0.6875rem] text-slate-500 mt-0.5">
               Progression: {config.snowZoneSummary}
             </p>
           </div>
@@ -409,16 +409,16 @@ export function CorridorCard({
                     key={period.name}
                     className="rounded border border-slate-800 bg-slate-900/80 p-2"
                   >
-                    <p className="truncate text-[10px] font-semibold text-slate-400">
+                    <p className="truncate text-[0.625rem] font-semibold text-slate-400">
                       {period.name}
                     </p>
                     <p className="text-sm font-bold text-white mt-0.5">
                       {period.temperatureF}°F
                     </p>
-                    <p className="truncate text-[11px] text-sky-300">
+                    <p className="truncate text-[0.6875rem] text-sky-300">
                       {period.shortForecast}
                     </p>
-                    <p className="text-[10px] text-slate-400">
+                    <p className="text-[0.625rem] text-slate-400">
                       Wind {period.windSpeed} {period.windDirection}
                     </p>
                   </div>
@@ -436,7 +436,7 @@ export function CorridorCard({
                 {cmsSigns.slice(1, 4).map((sign) => (
                   <div
                     key={sign.id}
-                    className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-amber-300"
+                    className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-[0.6875rem] text-amber-300"
                   >
                     <span className="font-sans text-slate-400 mr-2">
                       [{sign.locationName} {sign.direction}]
@@ -462,7 +462,7 @@ export function CorridorCard({
                 {closures.slice(0, 5).map((cl) => (
                   <li
                     key={cl.id}
-                    className="rounded border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-[11px] text-slate-300"
+                    className="rounded border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-[0.6875rem] text-slate-300"
                   >
                     <span className="font-semibold text-amber-300">
                       {cl.typeOfClosure} ({cl.facility}):

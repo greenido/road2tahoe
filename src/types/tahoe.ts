@@ -14,6 +14,9 @@ export type ChainControlLevel =
 /** Which way the user is driving: Bay Area → Tahoe, or Tahoe → home. */
 export type TripDirection = 'to_tahoe' | 'home';
 
+/** Reader-chosen text size; scales the whole UI from the root font size. */
+export type TextSize = 'normal' | 'large' | 'larger' | 'largest';
+
 export type VehicleDrivetrain = '2wd' | '2wd_snow' | 'awd' | 'awd_snow';
 
 export interface VehicleProfile {
