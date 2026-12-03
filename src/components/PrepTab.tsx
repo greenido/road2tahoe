@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { WINTER_GEAR_CHECKLIST } from '../data/corridors';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { isStringArray } from '../lib/prefs';
 import { SIMULATOR_SCENARIOS } from '../lib/simulator';
 import type { SimulatorMode } from '../types/tahoe';
 
@@ -54,6 +55,7 @@ export function PrepTab({
   const [checkedGearIds, setCheckedGearIds] = useLocalStorage<string[]>(
     'r2t_winter_gear_v1',
     [],
+    isStringArray,
   );
 
   const toggleItem = (id: string) => {
