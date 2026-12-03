@@ -6,6 +6,7 @@ import type {
   NormalizedLaneClosure,
   OriginId,
   TravelEstimate,
+  TripDirection,
 } from '../types/tahoe';
 
 export function formatDurationMinutes(totalMinutes: number): string {
@@ -57,6 +58,11 @@ export function getChainDelayMinutes(level: ChainControlLevel): {
         minutes: 180,
         reason: 'Pass closed — indefinite hold or multi-hour detour',
       };
+    case 'UNKNOWN':
+      return {
+        minutes: 0,
+        reason: 'Chain status unavailable — delay unknown',
+      };
   }
 }
 
@@ -66,6 +72,7 @@ export function computeTravelEstimate(
   gpsCoords: Coordinates | null,
   chainLevel: ChainControlLevel,
   closures: NormalizedLaneClosure[] = [],
+  tripDirection: TripDirection = 'to_tahoe',
 ): TravelEstimate {
   let miles: number;
   let baseMinutes: number;
@@ -112,6 +119,7 @@ export function computeTravelEstimate(
     formattedDuration: formatDurationMinutes(totalMinutes),
     delayReason,
     originLabel,
+    tripDirection,
   };
 }
 
@@ -119,33 +127,44 @@ export function buildNavigationUrls(
   corridor: CorridorConfig,
   originId: OriginId,
   gpsCoords: Coordinates | null,
+  tripDirection: TripDirection = 'to_tahoe',
 ): { googleMapsUrl: string; appleMapsUrl: string } {
-  const destCoordStr = `${corridor.destinationCoords.lat},${corridor.destinationCoords.lon}`;
+  const tahoeEnd = `${corridor.destinationCoords.lat},${corridor.destinationCoords.lon}`;
+  const usingGps = originId === 'gps' && gpsCoords !== null;
+  const gpsParam = usingGps
+    ? `${gpsCoords!.lat.toFixed(5)},${gpsCoords!.lon.toFixed(5)}`
+    : '';
+  const fallbackId = originId === 'gps' ? 'los_altos' : originId;
+  const homePreset =
+    ORIGIN_PRESETS.find((p) => p.id === fallbackId) ?? ORIGIN_PRESETS[0];
 
-  let originParam: string;
-  if (originId === 'gps' && gpsCoords) {
-    originParam = `${gpsCoords.lat.toFixed(5)},${gpsCoords.lon.toFixed(5)}`;
+  let start: string;
+  let end: string;
+  if (tripDirection === 'home') {
+    // Heading home: GPS means "where I am now"; otherwise start from the corridor's Tahoe end.
+    start = usingGps ? gpsParam : tahoeEnd;
+    end = homePreset.mapQuery;
   } else {
-    const fallbackId = originId === 'gps' ? 'los_altos' : originId;
-    const preset =
-      ORIGIN_PRESETS.find((p) => p.id === fallbackId) ?? ORIGIN_PRESETS[0];
-    originParam = preset.mapQuery;
+    start = usingGps ? gpsParam : homePreset.mapQuery;
+    end = tahoeEnd;
   }
 
   const googleParams = new URLSearchParams({
     api: '1',
-    origin: originParam,
-    destination: destCoordStr,
+    origin: start,
+    destination: end,
     travelmode: 'driving',
   });
 
   if (corridor.googleMapsWaypoints) {
-    googleParams.set('waypoints', corridor.googleMapsWaypoints.replace(/\+/g, ' '));
+    const stops = corridor.googleMapsWaypoints.replace(/\+/g, ' ').split('|');
+    if (tripDirection === 'home') stops.reverse();
+    googleParams.set('waypoints', stops.join('|'));
   }
 
   const appleParams = new URLSearchParams({
-    saddr: originParam,
-    daddr: destCoordStr,
+    saddr: start,
+    daddr: end,
     dirflg: 'd',
   });
 

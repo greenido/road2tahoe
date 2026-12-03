@@ -10,10 +10,12 @@ import {
 } from 'lucide-react';
 import { ORIGIN_PRESETS } from '../data/corridors';
 import { SIMULATOR_SCENARIOS } from '../lib/simulator';
-import { formatPacificTime } from '../lib/time';
+import { formatAge, formatPacificTime } from '../lib/time';
 import { VEHICLE_DRIVETRAIN_OPTIONS } from '../lib/verdict';
 import type {
   ActiveTab,
+  FeedHealth,
+  FeedHealthStatus,
   OriginId,
   SimulatorMode,
   VehicleDrivetrain,
@@ -32,9 +34,46 @@ interface StickyHeaderProps {
   simulatorMode: SimulatorMode;
   onOpenSimulatorTab: () => void;
   lastSyncedAt: Date | null;
+  feedHealth: FeedHealth;
   isRefreshing: boolean;
   onRefresh: () => void;
 }
+
+const HEALTH_PILL: Record<
+  FeedHealthStatus,
+  { label: string; pill: string; dot: string; title: string }
+> = {
+  loading: {
+    label: 'SYNCING',
+    pill: 'border-slate-500/60 bg-slate-800 text-slate-200',
+    dot: 'bg-slate-300 animate-pulse',
+    title: 'Loading Caltrans + NOAA feeds',
+  },
+  live: {
+    label: 'LIVE',
+    pill: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25',
+    dot: 'bg-emerald-400 animate-pulse',
+    title: 'Live Caltrans + NOAA feeds active (tap to open Storm Simulator)',
+  },
+  partial: {
+    label: 'PARTIAL',
+    pill: 'border-amber-300 bg-amber-400/90 text-slate-950',
+    dot: 'bg-slate-950',
+    title: 'Some live feeds failed to load — affected roads show NO DATA',
+  },
+  stale: {
+    label: 'STALE',
+    pill: 'border-amber-300 bg-amber-400/90 text-slate-950',
+    dot: 'bg-slate-950',
+    title: 'Live data is out of date — refresh before you drive',
+  },
+  offline: {
+    label: 'OFFLINE',
+    pill: 'border-red-300 bg-red-600 text-white',
+    dot: 'bg-white',
+    title: 'Cannot reach Caltrans — showing the last data we have',
+  },
+};
 
 const DESKTOP_TABS: { id: ActiveTab; label: string; icon: typeof Route }[] = [
   { id: 'routes', label: 'Routes', icon: Route },
@@ -55,6 +94,7 @@ export function StickyHeader({
   simulatorMode,
   onOpenSimulatorTab,
   lastSyncedAt,
+  feedHealth,
   isRefreshing,
   onRefresh,
 }: StickyHeaderProps) {
@@ -62,6 +102,7 @@ export function StickyHeader({
   const simMeta =
     SIMULATOR_SCENARIOS.find((s) => s.id === simulatorMode) ??
     SIMULATOR_SCENARIOS[0];
+  const health = HEALTH_PILL[feedHealth.status];
 
   return (
     <header
@@ -80,24 +121,25 @@ export function StickyHeader({
             </span>
             <button
               type="button"
+              data-testid="feed-health-pill"
               onClick={onOpenSimulatorTab}
               title={
                 isLive
-                  ? 'Live Caltrans + NOAA feeds active (tap to open Storm Simulator)'
+                  ? health.title
                   : 'Storm Simulator active (tap to change or return to Live)'
               }
               className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase transition ${
                 isLive
-                  ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                  ? health.pill
                   : 'border-amber-300 bg-amber-400 text-slate-950 shadow-sm hover:bg-amber-300'
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  isLive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-950'
+                  isLive ? health.dot : 'bg-slate-950'
                 }`}
               />
-              {isLive ? 'LIVE' : simMeta.shortBadge}
+              {isLive ? health.label : simMeta.shortBadge}
             </button>
           </div>
 
@@ -134,6 +176,18 @@ export function StickyHeader({
               className="text-[11px] font-medium text-slate-400 tabular-nums"
             >
               {lastSyncedAt ? formatPacificTime(lastSyncedAt) : 'Syncing...'}
+              {lastSyncedAt && feedHealth.ageMinutes !== null && (
+                <span
+                  className={
+                    feedHealth.status === 'stale' || feedHealth.status === 'offline'
+                      ? 'text-amber-300 font-bold'
+                      : ''
+                  }
+                >
+                  {' · '}
+                  {formatAge(feedHealth.ageMinutes)}
+                </span>
+              )}
             </span>
             <button
               type="button"

@@ -26,6 +26,17 @@ export function evaluateVehicleVerdict(
 ): VehicleVerdict {
   const { drivetrain, carryingChains } = vehicle;
 
+  if (chainLevel === 'UNKNOWN') {
+    return {
+      code: 'NO DATA',
+      tone: 'unknown',
+      headline: 'Chain status unavailable — do not assume clear',
+      detail:
+        'We could not load current Caltrans chain controls for this route. Check roads.dot.ca.gov or call 1-800-427-7623 before you drive.',
+      maxSpeedMph: null,
+    };
+  }
+
   if (chainLevel === 'CLOSED') {
     return {
       code: 'ROAD CLOSED',
@@ -164,6 +175,34 @@ export function evaluateVehicleVerdict(
     headline: 'Turn back — R-3 allows zero exemptions',
     detail:
       'Every vehicle must install chains in R-3 regardless of AWD or snow tires, and you are not carrying chains.',
+    maxSpeedMph: null,
+  };
+}
+
+/**
+ * Replaces a verdict built from old data. The last known level is kept in the
+ * headline so the driver still has context, but nothing reads as a green light.
+ */
+export function staleVerdict(
+  lastKnownLevel: ChainControlLevel,
+  ageMinutes: number,
+): VehicleVerdict {
+  const age =
+    ageMinutes < 120
+      ? `${Math.floor(ageMinutes)} min`
+      : `${Math.floor(ageMinutes / 60)} hr`;
+  const lastKnown =
+    lastKnownLevel === 'UNKNOWN'
+      ? 'unknown'
+      : lastKnownLevel === 'R-0'
+        ? 'clear (R-0)'
+        : lastKnownLevel;
+  return {
+    code: 'NO DATA',
+    tone: 'unknown',
+    headline: `Data is ${age} old — last known ${lastKnown}`,
+    detail:
+      'Sierra conditions change fast. Refresh, and confirm on roads.dot.ca.gov or 1-800-427-7623 before you drive.',
     maxSpeedMph: null,
   };
 }

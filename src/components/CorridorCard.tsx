@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ChainBadge, VerdictBadge } from './Badges';
 import { CameraImage } from './CameraImage';
+import { formatPacificDateTime } from '../lib/time';
 import type {
   CameraCorridorFilter,
   CorridorId,
@@ -40,7 +41,9 @@ export function CorridorCard({
   const {
     config,
     chainLevel,
+    oppositeChainLevel,
     statusSummary,
+    activeCheckpoints,
     verdict,
     travel,
     weather,
@@ -56,7 +59,9 @@ export function CorridorCard({
   const topBorderAccent =
     chainLevel === 'R-0'
       ? 'border-t-emerald-500'
-      : chainLevel === 'R-1'
+      : chainLevel === 'UNKNOWN'
+        ? 'border-t-slate-400'
+        : chainLevel === 'R-1'
         ? 'border-t-amber-400'
         : chainLevel === 'R-2'
           ? 'border-t-orange-500'
@@ -93,7 +98,18 @@ export function CorridorCard({
               <span className="text-slate-300">{config.resorts.join(', ')}</span>
             </p>
           </div>
-          <ChainBadge level={chainLevel} />
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <ChainBadge level={chainLevel} />
+            {oppositeChainLevel && oppositeChainLevel !== chainLevel && (
+              <span
+                data-testid={`opposite-direction-${config.id}`}
+                className="text-[10px] font-semibold text-slate-400"
+              >
+                {travel.tripDirection === 'home' ? 'To Tahoe' : 'Return trip'}:{' '}
+                {oppositeChainLevel === 'UNKNOWN' ? 'no data' : oppositeChainLevel}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Personal Vehicle Verdict + Drive Time Strip */}
@@ -119,7 +135,8 @@ export function CorridorCard({
           </p>
           <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-[11px] text-slate-400">
             <span>
-              From <strong className="text-slate-200">{travel.originLabel}</strong>:{' '}
+              {travel.tripDirection === 'home' ? 'To' : 'From'}{' '}
+              <strong className="text-slate-200">{travel.originLabel}</strong>:{' '}
               {travel.delayReason}
             </span>
             {verdict.maxSpeedMph && (
@@ -311,6 +328,27 @@ export function CorridorCard({
               Caltrans Chain Checkpoints &amp; Snow Zone
             </h3>
             <p className="text-slate-400">{statusSummary}</p>
+            {activeCheckpoints.length > 0 && (
+              <ul className="mt-1.5 space-y-1">
+                {activeCheckpoints.slice(0, 6).map((cp) => (
+                  <li
+                    key={cp.id}
+                    className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-300"
+                  >
+                    <ChainBadge level={cp.level} size="sm" />
+                    <span className="font-semibold">{cp.locationName}</span>
+                    {cp.direction && (
+                      <span className="text-slate-500">({cp.direction}bound)</span>
+                    )}
+                    {cp.statusSince && (
+                      <span className="text-slate-400">
+                        since {formatPacificDateTime(cp.statusSince)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="text-[11px] text-slate-500 mt-0.5">
               Progression: {config.snowZoneSummary}
             </p>

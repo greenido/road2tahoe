@@ -1,10 +1,21 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 
-function createMockFetch() {
+function createMockFetch(failing: (url: string) => boolean = () => false) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+
+    if (failing(url)) {
+      return new Response('upstream error', { status: 503 });
+    }
 
     if (url.includes('ccStatus')) {
       return new Response(
@@ -187,6 +198,96 @@ describe('<App /> integration across Routes, Cams, Map, and Prep tabs', () => {
     expect(screen.getByTestId('simulator-banner')).toBeInTheDocument();
     expect(screen.getByTestId('corridor-card-sr89')).toHaveTextContent(
       'ROAD CLOSED',
+    );
+  });
+});
+
+describe('<App /> never shows missing or old data as live', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows NO DATA and a PARTIAL badge when the District 3 chain feed fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      createMockFetch((url) => url.includes('ccStatusD03')),
+    );
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('PARTIAL');
+    });
+    expect(screen.getByTestId('feed-status-banner')).toHaveTextContent(
+      /Chain controls \(I-80/,
+    );
+    const i80 = screen.getByTestId('corridor-card-i80');
+    expect(within(i80).getAllByText('NO DATA').length).toBeGreaterThanOrEqual(1);
+    expect(within(i80).queryByText('GO')).not.toBeInTheDocument();
+  });
+
+  it('shows OFFLINE and no verdicts when nothing can be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('OFFLINE');
+    });
+    expect(screen.getByTestId('feed-status-banner')).toHaveTextContent(
+      /Can't reach Caltrans/,
+    );
+    for (const id of ['i80', 'us50', 'sr88', 'sr89']) {
+      expect(
+        within(screen.getByTestId(`corridor-card-${id}`)).queryByText('GO'),
+      ).not.toBeInTheDocument();
+    }
+  });
+
+  it('refreshes when the app returns to the foreground after a few minutes', async () => {
+    const fetchMock = createMockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('LIVE');
+    });
+    const callsAfterFirstSync = fetchMock.mock.calls.length;
+
+    const realNow = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(realNow + 3 * 60 * 1000);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterFirstSync);
+    });
+  });
+
+  it('switches to the trip home and remembers it', async () => {
+    vi.stubGlobal('fetch', createMockFetch());
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('corridor-card-i80')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('trip-direction-home'));
+    expect(screen.getByTestId('trip-direction-home')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(window.localStorage.getItem('r2t_trip_direction_v1')).toBe('"home"');
+    expect(screen.getByTestId('corridor-card-i80')).toHaveTextContent(
+      /To Los Altos/,
     );
   });
 });

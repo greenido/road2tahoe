@@ -1,4 +1,18 @@
-export type ChainControlLevel = 'R-0' | 'R-1' | 'R-2' | 'R-3' | 'CLOSED';
+/**
+ * 'UNKNOWN' means we could not determine the chain status (feed failed, no
+ * checkpoints reported, or an unrecognized Caltrans status code). It must never
+ * be rendered as "clear".
+ */
+export type ChainControlLevel =
+  | 'R-0'
+  | 'R-1'
+  | 'R-2'
+  | 'R-3'
+  | 'CLOSED'
+  | 'UNKNOWN';
+
+/** Which way the user is driving: Bay Area → Tahoe, or Tahoe → home. */
+export type TripDirection = 'to_tahoe' | 'home';
 
 export type VehicleDrivetrain = '2wd' | '2wd_snow' | 'awd' | 'awd_snow';
 
@@ -12,9 +26,10 @@ export type VerdictCode =
   | 'CARRY CHAINS'
   | 'INSTALL CHAINS'
   | 'TURN BACK'
-  | 'ROAD CLOSED';
+  | 'ROAD CLOSED'
+  | 'NO DATA';
 
-export type VerdictTone = 'ok' | 'caution' | 'warning' | 'danger';
+export type VerdictTone = 'ok' | 'caution' | 'warning' | 'danger' | 'unknown';
 
 export interface VehicleVerdict {
   code: VerdictCode;
@@ -113,6 +128,8 @@ export interface NormalizedChainCheckpoint {
   level: ChainControlLevel;
   description: string;
   updatedAt: string;
+  /** When this checkpoint's current status took effect (ISO string), or null. */
+  statusSince: string | null;
 }
 
 export interface NormalizedCamera {
@@ -212,11 +229,14 @@ export interface TravelEstimate {
   formattedDuration: string;
   delayReason: string;
   originLabel: string;
+  tripDirection: TripDirection;
 }
 
 export interface CorridorStatus {
   config: CorridorConfig;
   chainLevel: ChainControlLevel;
+  /** Chain level for the opposite direction of travel, when the corridor is directional. */
+  oppositeChainLevel: ChainControlLevel | null;
   statusSummary: string;
   activeCheckpoints: NormalizedChainCheckpoint[];
   verdict: VehicleVerdict;
@@ -229,4 +249,15 @@ export interface CorridorStatus {
   subConnectors: SubConnectorStatus[];
   googleMapsUrl: string;
   appleMapsUrl: string;
+}
+
+/** Overall health of the live data shown to the user. */
+export type FeedHealthStatus = 'loading' | 'live' | 'partial' | 'stale' | 'offline';
+
+export interface FeedHealth {
+  status: FeedHealthStatus;
+  /** Minutes since the data was last known to be current, or null before the first sync. */
+  ageMinutes: number | null;
+  /** Human-readable list of feeds that failed on the last sync. */
+  failedFeeds: string[];
 }
