@@ -140,7 +140,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 md:pb-8">
+    <div className="min-h-screen bg-slate-950 text-slate-100 pb-24 md:pb-8">
       <StickyHeader
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -176,7 +176,8 @@ export function App() {
           <RoutesTab
             corridors={corridors}
             alerts={alerts}
-            isLoading={isLoading}
+            // A saved snapshot is real (labeled) data: skip the skeleton.
+            isLoading={isLoading && lastSyncedAt === null}
             tripDirection={tripDirection}
             onChangeTripDirection={setTripDirection}
             cameraRefreshBucket={cameraRefreshBucket}

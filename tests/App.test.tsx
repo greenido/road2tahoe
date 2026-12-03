@@ -291,3 +291,102 @@ describe('<App /> never shows missing or old data as live', () => {
     );
   });
 });
+
+describe('<App /> mountain-ready UX', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens with the saved snapshot when there is no signal', async () => {
+    const savedAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    window.localStorage.setItem(
+      'r2t_live_snapshot_v1',
+      JSON.stringify({
+        version: 1,
+        savedAt,
+        chainRecordedAt: null,
+        chainCheckpoints: [
+          {
+            id: 'donner-eb',
+            route: 'I-80',
+            corridorId: 'i80',
+            locationName: 'Donner Summit',
+            nearbyPlace: '',
+            county: 'Nevada',
+            direction: 'East',
+            elevationFt: 7221,
+            milepost: 176,
+            latitude: 39.34,
+            longitude: -120.34,
+            level: 'R-1',
+            description: 'R-1',
+            updatedAt: '',
+            statusSince: null,
+          },
+        ],
+        cameras: [],
+        cmsSigns: [],
+        closures: [],
+        weatherByPassId: {},
+        alerts: [],
+        failedFeeds: [],
+      }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    render(<App />);
+
+    // Snapshot data is on screen before (and after) the failed fetch
+    expect(screen.getByTestId('corridor-card-i80')).toHaveTextContent('R-1');
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('OFFLINE');
+    });
+    expect(screen.getByTestId('feed-status-banner')).toHaveTextContent(
+      /showing data from 5m ago/,
+    );
+    expect(screen.getByTestId('corridor-card-i80')).toHaveTextContent('R-1');
+  });
+
+  it('saves a snapshot after a successful sync', async () => {
+    vi.stubGlobal('fetch', createMockFetch());
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('LIVE');
+    });
+    const saved = JSON.parse(
+      window.localStorage.getItem('r2t_live_snapshot_v1') ?? '{}',
+    );
+    expect(saved.version).toBe(1);
+    // The mock answers both chain feeds with the same Donner checkpoint
+    expect(saved.chainCheckpoints.length).toBeGreaterThan(0);
+    expect(saved.chainCheckpoints[0].locationName).toBe('Donner Summit');
+  });
+
+  it('shows the best-route card and Waze links, with the SR-88 Waze warning', async () => {
+    vi.stubGlobal('fetch', createMockFetch());
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('LIVE');
+    });
+
+    // Only I-80 has data in the mock feed, so it is the recommendation
+    expect(screen.getByTestId('best-route-card')).toHaveTextContent(
+      /Easiest pass right now.*Donner Summit/,
+    );
+    expect(screen.getByTestId('waze-link-i80')).toHaveAttribute(
+      'href',
+      expect.stringContaining('https://www.waze.com/ul?ll=39.328%2C-120.1833'),
+    );
+    expect(screen.getByTestId('waze-note-sr88')).toHaveTextContent(/Mormon Emigrant/);
+    expect(screen.queryByTestId('waze-note-i80')).not.toBeInTheDocument();
+  });
+});

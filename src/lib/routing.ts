@@ -128,7 +128,7 @@ export function buildNavigationUrls(
   originId: OriginId,
   gpsCoords: Coordinates | null,
   tripDirection: TripDirection = 'to_tahoe',
-): { googleMapsUrl: string; appleMapsUrl: string } {
+): { googleMapsUrl: string; appleMapsUrl: string; wazeUrl: string } {
   const tahoeEnd = `${corridor.destinationCoords.lat},${corridor.destinationCoords.lon}`;
   const usingGps = originId === 'gps' && gpsCoords !== null;
   const gpsParam = usingGps
@@ -168,9 +168,19 @@ export function buildNavigationUrls(
     dirflg: 'd',
   });
 
+  // Waze always starts from the phone's current location and takes one
+  // destination (no stops), so it gets coordinates for the far end only.
+  const wazeTarget =
+    tripDirection === 'home' ? homePreset.coords : corridor.destinationCoords;
+  const wazeParams = new URLSearchParams({
+    ll: `${wazeTarget.lat},${wazeTarget.lon}`,
+    navigate: 'yes',
+  });
+
   return {
     googleMapsUrl: `https://www.google.com/maps/dir/?${googleParams.toString()}`,
     appleMapsUrl: `https://maps.apple.com/?${appleParams.toString()}`,
+    wazeUrl: `https://www.waze.com/ul?${wazeParams.toString()}`,
   };
 }
 
