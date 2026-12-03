@@ -1,12 +1,16 @@
 import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
 import { BestRouteCard } from './BestRouteCard';
 import { CorridorCard } from './CorridorCard';
+import { ResortPicker } from './ResortPicker';
+import { ResortRouteCard } from './ResortRouteCard';
 import { TripDirectionToggle } from './TripDirectionToggle';
 import type {
   CameraCorridorFilter,
   CorridorId,
   CorridorStatus,
   NormalizedCamera,
+  ResortId,
+  ResortStatus,
   SierraAlert,
   TripDirection,
 } from '../types/tahoe';
@@ -17,6 +21,9 @@ interface RoutesTabProps {
   isLoading: boolean;
   tripDirection: TripDirection;
   onChangeTripDirection: (next: TripDirection) => void;
+  resortStatuses: ResortStatus[];
+  selectedResortId: ResortId | null;
+  onSelectResort: (id: ResortId | null) => void;
   cameraRefreshBucket: number;
   onZoomCamera: (cam: NormalizedCamera) => void;
   onOpenCorridorCams: (filter: CameraCorridorFilter) => void;
@@ -29,13 +36,26 @@ export function RoutesTab({
   isLoading,
   tripDirection,
   onChangeTripDirection,
+  resortStatuses,
+  selectedResortId,
+  onSelectResort,
   cameraRefreshBucket,
   onZoomCamera,
   onOpenCorridorCams,
   onFocusCorridorMap,
 }: RoutesTabProps) {
+  const selectedResort =
+    resortStatuses.find((r) => r.resort.id === selectedResortId) ?? null;
+  const usedCorridorIds = selectedResort
+    ? [
+        selectedResort.primary.route.corridorId,
+        selectedResort.alternate?.route.corridorId,
+      ]
+    : [];
+
   return (
     <section aria-label="Tahoe Corridor Comparison" className="space-y-3.5">
+      <ResortPicker value={selectedResortId} onChange={onSelectResort} />
       <TripDirectionToggle
         value={tripDirection}
         onChange={onChangeTripDirection}
@@ -76,12 +96,21 @@ export function RoutesTab({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           <div className="lg:col-span-2">
-            <BestRouteCard corridors={corridors} />
+            {selectedResort ? (
+              <ResortRouteCard
+                status={selectedResort}
+                onClear={() => onSelectResort(null)}
+              />
+            ) : (
+              <BestRouteCard corridors={corridors} />
+            )}
           </div>
           {corridors.map((status) => (
             <CorridorCard
               key={status.config.id}
               status={status}
+              highlighted={usedCorridorIds.includes(status.config.id)}
+              onSelectResort={onSelectResort}
               cameraRefreshBucket={cameraRefreshBucket}
               onZoomCamera={onZoomCamera}
               onOpenCorridorCams={onOpenCorridorCams}

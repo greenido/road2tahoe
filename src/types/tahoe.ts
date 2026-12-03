@@ -83,12 +83,75 @@ export interface PassMetadata {
   nwsGridForecastUrl: string;
 }
 
-export interface ResortPin {
-  name: string;
+/** Any road whose chain level we track: a corridor or an I-80 connector. */
+export type RoadId = CorridorId | SubConnectorId;
+
+export type ResortId =
+  | 'palisades'
+  | 'alpine'
+  | 'northstar'
+  | 'sugar_bowl'
+  | 'boreal'
+  | 'homewood'
+  | 'heavenly'
+  | 'sierra'
+  | 'kirkwood';
+
+export interface ResortRoute {
+  /** The pass this route crosses. */
   corridorId: CorridorId;
-  highwayAccess: string;
-  baseElevationFt: number;
+  via: string;
+  /** Other roads past the corridor whose chain controls also apply. */
+  lastMileRoads: RoadId[];
+  /** From the corridor's end point to the resort lot (negative = before it). */
+  extraMiles: number;
+  extraMinutes: number;
+  /** Google Maps stops, in the to-Tahoe order, that keep it on this route. */
+  stops: string[];
+  /** True when a nav app ignoring the stops could pick a worse road. */
+  stopsMatter: boolean;
+}
+
+export interface Resort {
+  id: ResortId;
+  name: string;
+  shortName: string;
   coords: Coordinates;
+  baseElevationFt: number;
+  conditionsUrl: string;
+  primary: ResortRoute;
+  alternate: ResortRoute | null;
+}
+
+export interface LastMileStatus {
+  road: RoadId;
+  label: string;
+  level: ChainControlLevel;
+}
+
+export interface ResortRouteStatus {
+  route: ResortRoute;
+  corridor: CorridorStatus;
+  /** Worst level along the whole route (pass + last mile). */
+  chainLevel: ChainControlLevel;
+  lastMile: LastMileStatus[];
+  verdict: VehicleVerdict;
+  miles: number;
+  totalMinutes: number;
+  formattedDuration: string;
+  googleMapsUrl: string;
+  appleMapsUrl: string;
+  wazeUrl: string;
+}
+
+export interface ResortStatus {
+  resort: Resort;
+  primary: ResortRouteStatus;
+  alternate: ResortRouteStatus | null;
+  /** Which route we suggest right now. */
+  recommended: 'primary' | 'alternate';
+  /** Why the alternate is suggested, when it is. */
+  recommendationReason: string | null;
 }
 
 export interface CorridorConfig {
@@ -99,7 +162,6 @@ export interface CorridorConfig {
   summitElevationFt: number;
   summitCoords: Coordinates;
   nwsGridForecastUrl: string;
-  resorts: string[];
   primaryDestinationLabel: string;
   destinationCoords: Coordinates;
   googleMapsWaypoints?: string;

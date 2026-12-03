@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CameraModal } from './components/CameraModal';
 import { CamsTab } from './components/CamsTab';
 import { FeedStatusBanner } from './components/FeedStatusBanner';
@@ -10,6 +10,7 @@ import { SimulatorBanner } from './components/SimulatorBanner';
 import { StickyHeader } from './components/StickyHeader';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useTahoeConditions } from './hooks/useTahoeConditions';
+import { evaluateAllResorts } from './lib/resortRoutes';
 import type {
   ActiveTab,
   CameraCorridorFilter,
@@ -17,6 +18,7 @@ import type {
   CorridorId,
   NormalizedCamera,
   OriginId,
+  ResortId,
   SimulatorMode,
   TripDirection,
   VehicleDrivetrain,
@@ -42,6 +44,8 @@ export function App() {
     'r2t_trip_direction_v1',
     'to_tahoe',
   );
+  const [selectedResortId, setSelectedResortId] =
+    useLocalStorage<ResortId | null>('r2t_resort_v1', null);
   const [simulatorMode, setSimulatorMode] = useState<SimulatorMode>('live');
   const [camFilter, setCamFilter] = useState<CameraCorridorFilter>('all');
   const [focusedMapCorridor, setFocusedMapCorridor] =
@@ -124,6 +128,27 @@ export function App() {
     tripDirection,
   });
 
+  const resortStatuses = useMemo(
+    () =>
+      evaluateAllResorts({
+        corridors,
+        vehicle,
+        originId,
+        gpsCoords,
+        tripDirection,
+      }),
+    [corridors, vehicle, originId, gpsCoords, tripDirection],
+  );
+
+  const handleSelectResort = useCallback(
+    (id: ResortId | null) => {
+      setSelectedResortId(id);
+      setActiveTab('routes');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [setSelectedResortId],
+  );
+
   const handleOpenCorridorCams = useCallback(
     (filter: CameraCorridorFilter) => {
       setCamFilter(filter);
@@ -180,6 +205,9 @@ export function App() {
             isLoading={isLoading && lastSyncedAt === null}
             tripDirection={tripDirection}
             onChangeTripDirection={setTripDirection}
+            resortStatuses={resortStatuses}
+            selectedResortId={selectedResortId}
+            onSelectResort={handleSelectResort}
             cameraRefreshBucket={cameraRefreshBucket}
             onZoomCamera={setZoomedCamera}
             onOpenCorridorCams={handleOpenCorridorCams}
@@ -205,6 +233,9 @@ export function App() {
             cameras={allCameras}
             passLevelsByPassId={passLevelsByPassId}
             passWeatherByPassId={passWeatherByPassId}
+            resortStatuses={resortStatuses}
+            selectedResortId={selectedResortId}
+            onSelectResort={handleSelectResort}
             focusedCorridorId={focusedMapCorridor}
             onFocusCorridor={setFocusedMapCorridor}
             cameraRefreshBucket={cameraRefreshBucket}

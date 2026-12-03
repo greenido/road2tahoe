@@ -390,3 +390,52 @@ describe('<App /> mountain-ready UX', () => {
     expect(screen.queryByTestId('waze-note-i80')).not.toBeInTheDocument();
   });
 });
+
+describe('<App /> resort picker', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.stubGlobal('fetch', createMockFetch());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the route to the picked resort, remembers it, and clears back to all passes', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('LIVE');
+    });
+    expect(screen.getByTestId('best-route-card')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('resort-picker'), {
+      target: { value: 'northstar' },
+    });
+    const card = screen.getByTestId('resort-route-card');
+    expect(card).toHaveTextContent('Northstar California');
+    expect(card).toHaveTextContent('I-80 → SR-267 S at Truckee');
+    expect(card).toHaveTextContent('Base 6,330 ft');
+    expect(screen.getByTestId('resort-conditions-link')).toHaveAttribute(
+      'href',
+      expect.stringContaining('northstarcalifornia.com'),
+    );
+    expect(window.localStorage.getItem('r2t_resort_v1')).toBe('"northstar"');
+    expect(screen.queryByTestId('best-route-card')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Clear resort and compare all passes'));
+    expect(screen.getByTestId('best-route-card')).toBeInTheDocument();
+    expect(window.localStorage.getItem('r2t_resort_v1')).toBe('null');
+  });
+
+  it('picks a resort from the chips on a corridor card', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('corridor-card-sr88')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('resort-chip-kirkwood'));
+    expect(screen.getByTestId('resort-route-card')).toHaveTextContent(
+      'Kirkwood Mountain Resort',
+    );
+    expect(screen.getByTestId('resort-picker')).toHaveValue('kirkwood');
+  });
+});

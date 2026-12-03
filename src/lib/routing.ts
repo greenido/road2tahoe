@@ -123,13 +123,25 @@ export function computeTravelEstimate(
   };
 }
 
-export function buildNavigationUrls(
-  corridor: CorridorConfig,
+export interface NavigationUrls {
+  googleMapsUrl: string;
+  appleMapsUrl: string;
+  wazeUrl: string;
+}
+
+/**
+ * Google / Apple / Waze links between home (or GPS) and a point in Tahoe.
+ * `stops` are in to-Tahoe order and are reversed for the trip home; only
+ * Google Maps accepts them.
+ */
+export function buildDirectionsUrls(
+  tahoeCoords: Coordinates,
+  stops: string[],
   originId: OriginId,
   gpsCoords: Coordinates | null,
   tripDirection: TripDirection = 'to_tahoe',
-): { googleMapsUrl: string; appleMapsUrl: string; wazeUrl: string } {
-  const tahoeEnd = `${corridor.destinationCoords.lat},${corridor.destinationCoords.lon}`;
+): NavigationUrls {
+  const tahoeEnd = `${tahoeCoords.lat},${tahoeCoords.lon}`;
   const usingGps = originId === 'gps' && gpsCoords !== null;
   const gpsParam = usingGps
     ? `${gpsCoords!.lat.toFixed(5)},${gpsCoords!.lon.toFixed(5)}`
@@ -141,7 +153,7 @@ export function buildNavigationUrls(
   let start: string;
   let end: string;
   if (tripDirection === 'home') {
-    // Heading home: GPS means "where I am now"; otherwise start from the corridor's Tahoe end.
+    // Heading home: GPS means "where I am now"; otherwise start from the Tahoe end.
     start = usingGps ? gpsParam : tahoeEnd;
     end = homePreset.mapQuery;
   } else {
@@ -156,10 +168,9 @@ export function buildNavigationUrls(
     travelmode: 'driving',
   });
 
-  if (corridor.googleMapsWaypoints) {
-    const stops = corridor.googleMapsWaypoints.replace(/\+/g, ' ').split('|');
-    if (tripDirection === 'home') stops.reverse();
-    googleParams.set('waypoints', stops.join('|'));
+  if (stops.length > 0) {
+    const ordered = tripDirection === 'home' ? [...stops].reverse() : stops;
+    googleParams.set('waypoints', ordered.join('|'));
   }
 
   const appleParams = new URLSearchParams({
@@ -170,8 +181,7 @@ export function buildNavigationUrls(
 
   // Waze always starts from the phone's current location and takes one
   // destination (no stops), so it gets coordinates for the far end only.
-  const wazeTarget =
-    tripDirection === 'home' ? homePreset.coords : corridor.destinationCoords;
+  const wazeTarget = tripDirection === 'home' ? homePreset.coords : tahoeCoords;
   const wazeParams = new URLSearchParams({
     ll: `${wazeTarget.lat},${wazeTarget.lon}`,
     navigate: 'yes',
@@ -182,6 +192,24 @@ export function buildNavigationUrls(
     appleMapsUrl: `https://maps.apple.com/?${appleParams.toString()}`,
     wazeUrl: `https://www.waze.com/ul?${wazeParams.toString()}`,
   };
+}
+
+export function buildNavigationUrls(
+  corridor: CorridorConfig,
+  originId: OriginId,
+  gpsCoords: Coordinates | null,
+  tripDirection: TripDirection = 'to_tahoe',
+): NavigationUrls {
+  const stops = corridor.googleMapsWaypoints
+    ? corridor.googleMapsWaypoints.replace(/\+/g, ' ').split('|')
+    : [];
+  return buildDirectionsUrls(
+    corridor.destinationCoords,
+    stops,
+    originId,
+    gpsCoords,
+    tripDirection,
+  );
 }
 
 export function getCorridorById(id: CorridorConfig['id']): CorridorConfig {
