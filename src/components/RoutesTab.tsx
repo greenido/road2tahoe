@@ -2,6 +2,8 @@ import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-reac
 import { BestRouteCard } from './BestRouteCard';
 import { CorridorCard } from './CorridorCard';
 import { ResortPicker } from './ResortPicker';
+import { DeparturePlanner } from './DeparturePlanner';
+import { formatBlockTime, type PassOutlook } from '../lib/outlook';
 import { ResortRouteCard } from './ResortRouteCard';
 import { TripDirectionToggle } from './TripDirectionToggle';
 import type {
@@ -18,6 +20,7 @@ import type {
 interface RoutesTabProps {
   corridors: CorridorStatus[];
   alerts: SierraAlert[];
+  outlookByPassId: Record<string, PassOutlook> | null;
   isLoading: boolean;
   tripDirection: TripDirection;
   onChangeTripDirection: (next: TripDirection) => void;
@@ -33,6 +36,7 @@ interface RoutesTabProps {
 export function RoutesTab({
   corridors,
   alerts,
+  outlookByPassId,
   isLoading,
   tripDirection,
   onChangeTripDirection,
@@ -52,6 +56,17 @@ export function RoutesTab({
         selectedResort.alternate?.route.corridorId,
       ]
     : [];
+
+  // With a resort picked, plan around its roads only (suggested route first).
+  const plannerCorridorIds = selectedResort
+    ? [
+        selectedResort[selectedResort.recommended]?.route.corridorId,
+        ...usedCorridorIds,
+      ].filter((id, i, all): id is CorridorId => !!id && all.indexOf(id) === i)
+    : corridors.map((c) => c.config.id);
+  const plannerCorridors = plannerCorridorIds
+    .map((id) => corridors.find((c) => c.config.id === id))
+    .filter((c): c is CorridorStatus => !!c);
 
   return (
     <section aria-label="Tahoe Corridor Comparison" className="space-y-3.5">
@@ -77,6 +92,11 @@ export function RoutesTab({
           {alerts.slice(0, 2).map((alert) => (
             <div key={alert.id} className="text-xs leading-snug">
               <strong className="text-white">{alert.event}:</strong>{' '}
+              {alert.onset && alert.ends ? (
+                <span data-testid="alert-window">
+                  {formatBlockTime(alert.onset)} → {formatBlockTime(alert.ends)}.{' '}
+                </span>
+              ) : null}
               {alert.headline}
             </div>
           ))}
@@ -104,6 +124,13 @@ export function RoutesTab({
             ) : (
               <BestRouteCard corridors={corridors} />
             )}
+          </div>
+          <div className="lg:col-span-2">
+            <DeparturePlanner
+              corridors={plannerCorridors}
+              outlookByPassId={outlookByPassId}
+              tripDirection={tripDirection}
+            />
           </div>
           {corridors.map((status) => (
             <CorridorCard

@@ -58,6 +58,8 @@ describe('NOAA / NWS normalizers', () => {
             areaDesc: 'Greater Lake Tahoe Area; West Slope Northern Sierra Nevada',
             headline: 'Winter Storm Warning issued December 2',
             instruction: 'Carry chains.',
+            onset: '2026-12-04T16:00:00-08:00',
+            ends: '2026-12-05T10:00:00-08:00',
           },
         },
         {
@@ -85,5 +87,7 @@ describe('NOAA / NWS normalizers', () => {
     expect(filtered).toHaveLength(1);
     expect(filtered[0].id).toBe('sierra-1');
     expect(filtered[0].event).toBe('Winter Storm Warning');
+    expect(filtered[0].onset).toBe('2026-12-04T16:00:00-08:00');
+    expect(filtered[0].ends).toBe('2026-12-05T10:00:00-08:00');
   });
 });

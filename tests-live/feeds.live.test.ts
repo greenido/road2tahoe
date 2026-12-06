@@ -6,6 +6,7 @@ import {
   normalizeChainControls,
 } from '../src/lib/caltrans';
 import { fetchAllNwsData } from '../src/lib/nws';
+import { fetchPassOutlooks } from '../src/lib/outlook';
 import { PASS_ELEVATION_BENCHMARKS } from '../src/data/corridors';
 
 /**
@@ -82,4 +83,18 @@ describe('NWS (live)', () => {
       expect(nws.weatherByPassId[pass.id]?.tempF, pass.name).toBeTypeOf('number');
     }
   });
+});
+
+describe('NWS gridpoint snow outlook (live)', () => {
+  it('has snow level and snowfall in the units the planner reads, for each pass', async () => {
+    const { outlookByPassId, errors } = await fetchPassOutlooks();
+    expect(errors).toEqual([]);
+    for (const outlook of Object.values(outlookByPassId)) {
+      expect(outlook.blocks).toHaveLength(16);
+      expect(
+        outlook.blocks.some((b) => b.snowLevelFt !== null),
+        `${outlook.passId} has no snow level`,
+      ).toBe(true);
+    }
+  }, 60000);
 });

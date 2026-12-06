@@ -271,6 +271,9 @@ export interface SierraAlert {
   severity: string;
   headline: string;
   areaDesc: string;
+  /** When the hazard starts and ends (ISO), when NWS says. */
+  onset?: string | null;
+  ends?: string | null;
   expires: string | null;
   instruction: string;
 }

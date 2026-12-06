@@ -1,4 +1,5 @@
 import type { CaltransFeedKey } from './caltrans';
+import type { PassOutlook } from './outlook';
 import type {
   NormalizedCamera,
   NormalizedChainCheckpoint,
@@ -25,6 +26,8 @@ export interface LiveSnapshot {
   weatherByPassId: Record<string, SummitWeather>;
   alerts: SierraAlert[];
   failedFeeds: CaltransFeedKey[];
+  /** Snow outlook per pass; absent in snapshots saved before it existed. */
+  outlookByPassId?: Record<string, PassOutlook>;
 }
 
 export const SNAPSHOT_STORAGE_KEY = 'r2t_live_snapshot_v1';
