@@ -70,55 +70,31 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
 
 ---
 
-## Quick Start on MacBook Pro (`/Applications/MAMP/htdocs/road-2-tahoe`)
-
-### Option A — Extract Tarball or Copy Folder into MAMP
-
-```bash
-mkdir -p /Applications/MAMP/htdocs/road-2-tahoe
-tar -xzf road-2-tahoe.tar.gz -C /Applications/MAMP/htdocs/road-2-tahoe --strip-components=1
-cd /Applications/MAMP/htdocs/road-2-tahoe
-```
-
-Because a prebuilt `dist/` folder is included with relative asset paths (`base: './'`), you can **immediately** open it via MAMP without even starting Node:
-- MAMP URL: `http://localhost:8888/road-2-tahoe/dist/` (or `http://localhost/road-2-tahoe/dist/` depending on your MAMP Apache port)
-
-### Option B — Local Development, Testing & Rebuilding
+## Quick Start (local)
 
 ```bash
 cd /Applications/MAMP/htdocs/road-2-tahoe
 npm install
 
-# Start Vite dev server with HMR at http://localhost:5173
+# Vite dev server with HMR at http://localhost:5173
 npm run dev
 
-# Run TypeScript compiler checks
+# TypeScript checks and the Vitest + React Testing Library suite
 npm run typecheck
-
-# Run Vitest + React Testing Library suite
 npm test
 
-# Rebuild production static bundle into ./dist
+# Nightly contract check against the real Caltrans and NWS feeds
+npm run test:live
+
+# Production static bundle into ./dist
 npm run build
 ```
 
+`dist/` is build output and is not committed. After `npm run build`, MAMP can serve it directly, since asset paths are relative (`base: './'`):
+- `http://localhost:8888/road-2-tahoe/dist/` (or `http://localhost/road-2-tahoe/dist/`, depending on your MAMP Apache port)
+
 ---
 
-## Publish Live to GitHub Pages (`https://greenido.github.io/road2tahoe/`)
+## Deploy (`https://greenido.github.io/road2tahoe/`)
 
-Both `.github/workflows/ci.yml` and `.github/workflows/deploy-pages.yml` are preconfigured. To publish:
-
-1. Create an empty repository named `road2tahoe` under `greenido` on GitHub (`git@github.com:greenido/road2tahoe.git`).
-2. In your GitHub repo **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.
-3. Initialize git and push `main`:
-
-```bash
-cd /Applications/MAMP/htdocs/road-2-tahoe
-git init -b main
-git add .
-git commit -m "Initial release: Road 2 Tahoe v1 live pass, chain & webcam app"
-git remote add origin git@github.com:greenido/road2tahoe.git
-git push -u origin main
-```
-
-GitHub Actions will automatically run `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and deploy `dist/` live to **`https://greenido.github.io/road2tahoe/`**.
+Every push to `main` deploys through GitHub Actions (`.github/workflows/deploy-pages.yml`): `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, then `dist/` is published to GitHub Pages. Pull requests run the same checks in `ci.yml`, and `live-feeds.yml` runs the live feed contract check every morning.
