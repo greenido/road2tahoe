@@ -1,5 +1,5 @@
 import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
-import { BestRouteCard } from './BestRouteCard';
+import { PassOverviewCard } from './PassOverviewCard';
 import { CorridorCard } from './CorridorCard';
 import { ResortPicker } from './ResortPicker';
 import { DeparturePlanner } from './DeparturePlanner';
@@ -122,7 +122,7 @@ export function RoutesTab({
                 onClear={() => onSelectResort(null)}
               />
             ) : (
-              <BestRouteCard corridors={corridors} />
+              <PassOverviewCard corridors={corridors} />
             )}
           </div>
           <div className="lg:col-span-2">

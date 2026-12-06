@@ -6,5 +6,5 @@ Object.defineProperty(window, 'scrollTo', {
   writable: true,
 });
 
-// jsdom has no layout; BestRouteCard scrolls to a corridor card on tap.
+// jsdom has no layout; the pass overview scrolls to a corridor card on tap.
 Element.prototype.scrollIntoView = () => {};
