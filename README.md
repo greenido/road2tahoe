@@ -43,6 +43,7 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
    - Instant vehicle eligibility verdict (`GO`, `CARRY CHAINS`, `INSTALL CHAINS`, `TURN BACK`, `ROAD CLOSED`, or `NO DATA` when a feed failed or the data is over 20 minutes old), condition-adjusted drive time & mileage, live summit weather, overhead CMS highway signs, inline summit webcam preview, and 1-tap **Google Maps**, **Apple Maps** & **Waze** launch.
    - **Resort picker** (Palisades, Alpine, Northstar, Sugar Bowl, Boreal, Homewood, Heavenly, Sierra-at-Tahoe, Kirkwood): main + backup route to the lot, last-stretch chain status (e.g. SR-267 for Northstar), drive time to the lot, official snow-report link, and color-coded map pins. The backup is suggested when it is better for your car.
    - **Pass status for your car** overview of every pass (no ranking until you pick a resort, since each pass ends somewhere different), and a **To Tahoe / Heading home** toggle that uses the matching direction's chain controls and reverses navigation.
+   - **When to leave:** a 48-hour strip per pass from the NWS gridpoint forecast (snow level vs. summit elevation, snowfall, 50+ mph gusts) with plain advice such as "Snow likely at Donner Summit from Fri 7 PM — leave Los Altos by about Fri 4 PM" or "Expected to ease around Sat 10 AM". Narrows to your resort's roads once one is picked; NWS alerts show when they start and end.
    - **Installable & offline-ready:** add to the home screen; the app shell is cached by a service worker and the last good sync is kept on the device (clearly labeled with its age) for Sierra dead zones.
 3. **Cams Tab:**
    - Corridor-filtered live Caltrans snow-zone & summit webcams ordered by elevation/milepost, 60-second cache-busted auto-refresh countdown, graceful offline-camera fallback, and tap-to-zoom lightbox modal with prior-frame comparison.
@@ -63,6 +64,7 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
 - **NOAA / National Weather Service (`https://api.weather.gov`):**
   - Active CA Sierra winter weather alerts (`/alerts/active?area=CA`)
   - Summit point & grid forecasts for Donner Summit, Brockway Summit, Echo Summit, Carson Pass, and Emerald Bay
+  - Raw gridpoint data (`/gridpoints/{wfo}/{x},{y}`: snow level, snowfall, gusts) for the When to leave planner, pulled every 30 minutes
 
 ---
 

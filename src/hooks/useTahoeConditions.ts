@@ -6,6 +6,11 @@ import {
   type CaltransFeedKey,
 } from '../lib/caltrans';
 import { fetchAllNwsData } from '../lib/nws';
+import {
+  fetchPassOutlooks,
+  OUTLOOK_REFRESH_MS,
+  type PassOutlook,
+} from '../lib/outlook';
 import { loadSnapshot, saveSnapshot } from '../lib/snapshot';
 import {
   STALE_AFTER_MINUTES,
@@ -70,6 +75,9 @@ export function useTahoeConditions({
   const [liveAlerts, setLiveAlerts] = useState<SierraAlert[]>(
     () => snapshot?.alerts ?? [],
   );
+  const [outlookByPassId, setOutlookByPassId] = useState<
+    Record<string, PassOutlook>
+  >(() => snapshot?.outlookByPassId ?? {});
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -100,6 +108,10 @@ export function useTahoeConditions({
   const lastSyncedRef = useRef<Date | null>(lastSyncedAt);
   const weatherRef = useRef(weatherByPassId);
   weatherRef.current = weatherByPassId;
+  const outlookRef = useRef(outlookByPassId);
+  outlookRef.current = outlookByPassId;
+  /** Last successful snow-outlook pull (ms); it is ~1 MB, so only every 30 min. */
+  const outlookFetchedAtRef = useRef<number>(0);
 
   const refreshAll = useCallback(async (manual = false) => {
     abortRef.current?.abort();
@@ -111,9 +123,14 @@ export function useTahoeConditions({
     }
 
     try {
-      const [caltrans, nws] = await Promise.all([
+      const outlookDue =
+        Date.now() - outlookFetchedAtRef.current > OUTLOOK_REFRESH_MS;
+      const [caltrans, nws, outlook] = await Promise.all([
         fetchAllCaltransFeeds(controller.signal),
         fetchAllNwsData(controller.signal),
+        outlookDue
+          ? fetchPassOutlooks(controller.signal).catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       if (controller.signal.aborted) return;
@@ -150,6 +167,14 @@ export function useTahoeConditions({
         }
       }
       setWeatherByPassId(merged);
+      // Keep any pass's earlier outlook when only this pull of it failed.
+      const outlooks = outlook
+        ? { ...outlookRef.current, ...outlook.outlookByPassId }
+        : outlookRef.current;
+      if (outlook && outlook.errors.length === 0) {
+        outlookFetchedAtRef.current = Date.now();
+      }
+      setOutlookByPassId(outlooks);
       saveSnapshot({
         savedAt: syncedAt.toISOString(),
         chainRecordedAt: caltrans.chainFeedRecordedAt?.toISOString() ?? null,
@@ -160,6 +185,7 @@ export function useTahoeConditions({
         weatherByPassId: merged,
         alerts: nws.alerts,
         failedFeeds: caltrans.failedFeeds,
+        outlookByPassId: outlooks,
       });
       setLiveAlerts(nws.alerts);
       lastSyncedRef.current = syncedAt;
@@ -298,6 +324,8 @@ export function useTahoeConditions({
   return {
     ...dashboard,
     allCameras: cameras,
+    // A forecast, not a live reading: the simulator has no storm timeline for it.
+    outlookByPassId: simulatorMode === 'live' ? outlookByPassId : null,
     isLoading,
     isRefreshing,
     lastSyncedAt,

@@ -138,6 +138,7 @@ export function App() {
   const {
     corridors,
     alerts,
+    outlookByPassId,
     allCameras,
     passLevelsByPassId,
     passWeatherByPassId,
@@ -232,6 +233,7 @@ export function App() {
           <RoutesTab
             corridors={corridors}
             alerts={alerts}
+            outlookByPassId={outlookByPassId}
             // A saved snapshot is real (labeled) data: skip the skeleton.
             isLoading={isLoading && lastSyncedAt === null}
             tripDirection={tripDirection}

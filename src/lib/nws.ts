@@ -113,6 +113,8 @@ export function normalizeNwsAlerts(
       severity: String(props.severity ?? 'Moderate'),
       headline,
       areaDesc,
+      onset: props.onset ? String(props.onset) : null,
+      ends: props.ends ? String(props.ends) : null,
       expires: props.expires ? String(props.expires) : null,
       instruction: String(props.instruction ?? '').trim(),
     });
