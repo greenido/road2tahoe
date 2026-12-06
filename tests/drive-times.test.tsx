@@ -8,6 +8,7 @@ import {
   getCorridorById,
 } from '../src/lib/routing';
 import { applySharedTripFromUrl, buildShareUrl, parseSharedTrip } from '../src/lib/share';
+import { parsePacificTimestamp } from '../src/lib/time';
 import { signDelayFor, typicalTraffic } from '../src/lib/traffic';
 import type { NormalizedCmsSign } from '../src/types/tahoe';
 import { createFeedFetch } from './helpers/feeds';
@@ -191,13 +192,19 @@ describe('<App /> first visit and departure time', () => {
     await waitFor(() => expect(screen.getByTestId('corridor-card-i80')).toBeInTheDocument());
 
     const input = screen.getByLabelText('Departure date and time');
-    // Next Friday 4 PM, as the device's local wall time
-    const d = new Date(Date.now() + 7 * 24 * 3600 * 1000);
-    d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
-    d.setHours(16, 0, 0, 0);
+    // A Friday 4 PM Pacific a week or more out, typed as the device's own
+    // wall time (CI runs this in UTC and Asia/Tokyo too).
+    let day = Date.now() + 8 * 24 * 3600 * 1000;
+    const pacific = (ms: number, opts: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', ...opts }).format(ms);
+    while (pacific(day, { weekday: 'short' }) !== 'Fri') day += 24 * 3600 * 1000;
+    const fridayFourPm = parsePacificTimestamp(pacific(day, { year: 'numeric', month: '2-digit', day: '2-digit' }), '16:00')!;
+    const d = fridayFourPm;
     const pad = (n: number) => String(n).padStart(2, '0');
     fireEvent.change(input, {
-      target: { value: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T16:00` },
+      target: {
+        value: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,
+      },
     });
     expect(screen.getByTestId('corridor-card-i80')).toHaveTextContent(
       /typical Fri afternoon getaway traffic/,
