@@ -31,7 +31,7 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
 ## Features (v1)
 
 1. **Slim Mobile Sticky Header (`<110px`):**
-   - **Origin Selector:** `Los Altos / South Bay`, `San Francisco`, `Oakland / East Bay`, `Sacramento`, plus optional **Browser GPS** (`localStorage` persisted).
+   - **Origin Selector:** Los Altos, San Jose, San Mateo, San Francisco, San Rafael, Oakland, Walnut Creek, Sacramento and Davis, plus **my location** (GPS) and a saved **Home** (`localStorage` persisted). First-time visitors are asked where they start instead of getting a default city.
    - **Vehicle & Traction Quick-Picker:** `2WD`, `2WD + M+S Snow Tires`, `AWD/4WD`, `AWD/4WD + M+S Snow Tires` + `Carrying Chains` toggle (`localStorage` persisted).
    - **Live vs. Simulator Badge + Manual Refresh:** Unmistakable `LIVE` vs `SIM` status pill and real `America/Los_Angeles` (`PST`/`PDT`) sync timestamp.
 2. **Routes Tab (Default):**
@@ -40,11 +40,13 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
      - **US-50 Echo Summit (`7,382 ft`)** — Heavenly, Sierra-at-Tahoe, South Lake Tahoe
      - **SR-88 Carson Pass / Spur (`8,574 ft`)** — Kirkwood, with prominent winter GPS trap warning to avoid the unplowed **Mormon Emigrant Trail** (routes safely via Jackson & Pine Grove)
      - **SR-89 Emerald Bay / West Shore (`6,800 ft`)** — Tahoe City ↔ Emerald Bay ↔ Meyers / Luther Pass connector & avalanche chute visibility
-   - Instant vehicle eligibility verdict (`GO`, `CARRY CHAINS`, `INSTALL CHAINS`, `TURN BACK`, `ROAD CLOSED`, or `NO DATA` when a feed failed or the data is over 20 minutes old), condition-adjusted drive time & mileage, live summit weather, overhead CMS highway signs, inline summit webcam preview, and 1-tap **Google Maps**, **Apple Maps** & **Waze** launch.
+   - Instant vehicle eligibility verdict (`GO`, `CARRY CHAINS`, `INSTALL CHAINS`, `TURN BACK`, `ROAD CLOSED`, or `NO DATA` when a feed failed or the data is over 20 minutes old), condition-adjusted drive time & mileage (chain delays, lane work, holds and spinouts read from Caltrans overhead signs, and typical traffic for your departure time), live summit weather, overhead CMS highway signs, inline summit webcam preview, and 1-tap **Google Maps**, **Apple Maps** & **Waze** launch.
    - **Resort picker** (Palisades, Alpine, Northstar, Sugar Bowl, Boreal, Homewood, Heavenly, Sierra-at-Tahoe, Kirkwood): main + backup route to the lot, last-stretch chain status (e.g. SR-267 for Northstar), drive time to the lot, official snow-report link, and color-coded map pins. The backup is suggested when it is better for your car.
    - **Pass status for your car** overview of every pass (no ranking until you pick a resort, since each pass ends somewhere different), and a **To Tahoe / Heading home** toggle that uses the matching direction's chain controls and reverses navigation.
    - **When to leave:** a 48-hour strip per pass from the NWS gridpoint forecast (snow level vs. summit elevation, snowfall, 50+ mph gusts) with plain advice such as "Snow likely at Donner Summit from Fri 7 PM — leave Los Altos by about Fri 4 PM" or "Expected to ease around Sat 10 AM". Narrows to your resort's roads once one is picked; NWS alerts show when they start and end.
-   - **Installable & offline-ready:** add to the home screen; the app shell is cached by a service worker and the last good sync is kept on the device (clearly labeled with its age) for Sierra dead zones.
+   - **Leaving later?** Pick a departure time and drive times add typical traffic for then: Friday-afternoon getaway, Saturday-morning ski rush, the Sunday drive home, and MLK / Presidents' Day / Thanksgiving / holiday-week peaks. It's a typical-traffic model, not live traffic; Google Maps and Waze are one tap away for that.
+   - **Share a route:** the share button on the resort card sends a link (`?resort=…&dir=…`) that opens the same resort and direction. It never includes your car, start point or location.
+   - **Installable & offline-ready:** add to the home screen; the app shell is cached by a service worker and the last good sync is kept on the device (clearly labeled with its age) for Sierra dead zones. The map (Leaflet) loads only when you open the Map tab, so the app starts faster on weak signal, and is still pre-cached for offline use.
 3. **Cams Tab:**
    - Corridor-filtered live Caltrans snow-zone & summit webcams ordered by elevation/milepost, 60-second cache-busted auto-refresh countdown, graceful offline-camera fallback, and tap-to-zoom lightbox modal with prior-frame comparison.
 4. **Map Tab:**

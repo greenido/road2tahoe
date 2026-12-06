@@ -85,7 +85,7 @@ export function DeparturePlanner({
             minutesToSummit:
               tripDirection === 'home'
                 ? HOME_MINUTES_TO_SUMMIT
-                : c.travel.baseMinutes,
+                : c.travel.baseMinutes + c.travel.trafficMinutes,
             originLabel:
               tripDirection === 'home' ? 'Tahoe' : originPhrase(c.travel.originLabel),
           });

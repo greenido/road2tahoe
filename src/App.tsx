@@ -1,9 +1,16 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { CameraModal } from './components/CameraModal';
 import { CamsTab } from './components/CamsTab';
 import { FeedStatusBanner } from './components/FeedStatusBanner';
-import { MapTab } from './components/MapTab';
 import { MobileNavBar } from './components/MobileNavBar';
+import { OriginPrompt } from './components/OriginPrompt';
 import { PrepTab } from './components/PrepTab';
 import { RoutesTab } from './components/RoutesTab';
 import { SimulatorBanner } from './components/SimulatorBanner';
@@ -11,6 +18,7 @@ import { StickyHeader } from './components/StickyHeader';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useTahoeConditions } from './hooks/useTahoeConditions';
 import {
+  isCoordinatesOrNull,
   isOriginId,
   isResortIdOrNull,
   isTextSize,
@@ -35,6 +43,22 @@ import type {
   VehicleProfile,
 } from './types/tahoe';
 
+// Leaflet is most of the bundle: load it only when the Map tab is opened, so
+// the app starts fast on one bar of signal.
+const MapTab = lazy(() =>
+  import('./components/MapTab').then((m) => ({ default: m.MapTab })),
+);
+
+const ORIGIN_KEY = 'r2t_origin_v1';
+
+function hasSavedOrigin(): boolean {
+  try {
+    return window.localStorage.getItem(ORIGIN_KEY) !== null;
+  } catch {
+    return true; // No storage: don't nag on every visit.
+  }
+}
+
 const DEFAULT_VEHICLE: VehicleProfile = {
   drivetrain: 'awd_snow',
   carryingChains: true,
@@ -43,10 +67,19 @@ const DEFAULT_VEHICLE: VehicleProfile = {
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('routes');
   const [originId, setOriginId] = useLocalStorage<OriginId>(
-    'r2t_origin_v1',
+    ORIGIN_KEY,
     'los_altos',
     isOriginId,
   );
+  // First visit: ask where the drive starts instead of assuming Los Altos.
+  const [originChosen, setOriginChosen] = useState(hasSavedOrigin);
+  const [homeCoords, setHomeCoords] = useLocalStorage<Coordinates | null>(
+    'r2t_home_v1',
+    null,
+    isCoordinatesOrNull,
+  );
+  /** Planned departure (ms); null = leaving now. Not saved: it's per trip. */
+  const [departAt, setDepartAt] = useState<number | null>(null);
   const [vehicle, setVehicle] = useLocalStorage<VehicleProfile>(
     'r2t_vehicle_v1',
     DEFAULT_VEHICLE,
@@ -88,38 +121,59 @@ export function App() {
     'idle' | 'locating' | 'ready' | 'error'
   >('idle');
 
+  /**
+   * 'set_home' saves the current location as home; it isn't an origin itself.
+   */
   const handleOriginChange = useCallback(
-    (nextOrigin: OriginId) => {
-      if (nextOrigin !== 'gps') {
+    (nextOrigin: OriginId | 'set_home') => {
+      setOriginChosen(true);
+      if (nextOrigin !== 'gps' && nextOrigin !== 'set_home') {
         setOriginId(nextOrigin);
         return;
       }
 
+      const fallback = nextOrigin === 'set_home' ? originId : 'los_altos';
       if (typeof navigator === 'undefined' || !navigator.geolocation) {
         setGpsStatus('error');
-        setOriginId('los_altos');
+        setOriginId(fallback === 'gps' ? 'los_altos' : fallback);
         return;
       }
 
-      setOriginId('gps');
+      if (nextOrigin === 'gps') setOriginId('gps');
       setGpsStatus('locating');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          setGpsCoords({
+          const here = {
             lat: pos.coords.latitude,
             lon: pos.coords.longitude,
-          });
+          };
+          setGpsCoords(here);
           setGpsStatus('ready');
+          if (nextOrigin === 'set_home') {
+            setHomeCoords(here);
+            setOriginId('home');
+          }
         },
         () => {
           setGpsStatus('error');
-          setOriginId('los_altos');
+          if (nextOrigin === 'gps') setOriginId('los_altos');
         },
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
       );
     },
-    [setOriginId],
+    [originId, setOriginId, setHomeCoords],
   );
+
+  // 'home' without saved coordinates (cleared storage) behaves as the default.
+  const effectiveOriginId: OriginId =
+    originId === 'home' && !homeCoords ? 'los_altos' : originId;
+  // Coordinates for a GPS or saved-home start; routing ignores them otherwise.
+  const originCoords =
+    effectiveOriginId === 'gps'
+      ? gpsCoords
+      : effectiveOriginId === 'home'
+        ? homeCoords
+        : null;
 
   const handleDrivetrainChange = useCallback(
     (drivetrain: VehicleDrivetrain) => {
@@ -151,11 +205,12 @@ export function App() {
     refreshAll,
     refreshCamerasNow,
   } = useTahoeConditions({
-    originId,
-    gpsCoords,
+    originId: effectiveOriginId,
+    gpsCoords: originCoords,
     vehicle,
     simulatorMode,
     tripDirection,
+    departAt,
   });
 
   const resortStatuses = useMemo(
@@ -163,11 +218,11 @@ export function App() {
       evaluateAllResorts({
         corridors,
         vehicle,
-        originId,
-        gpsCoords,
+        originId: effectiveOriginId,
+        gpsCoords: originCoords,
         tripDirection,
       }),
-    [corridors, vehicle, originId, gpsCoords, tripDirection],
+    [corridors, vehicle, effectiveOriginId, originCoords, tripDirection],
   );
 
   const handleSelectResort = useCallback(
@@ -199,7 +254,8 @@ export function App() {
       <StickyHeader
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        originId={originId}
+        originId={effectiveOriginId}
+        hasHome={homeCoords !== null}
         gpsStatus={gpsStatus}
         onChangeOrigin={handleOriginChange}
         vehicle={vehicle}
@@ -229,6 +285,12 @@ export function App() {
       />
 
       <main className="mx-auto max-w-7xl px-3 py-3.5 sm:px-4 sm:py-5">
+        {activeTab === 'routes' && !originChosen && (
+          <div className="mb-3.5">
+            <OriginPrompt onChoose={handleOriginChange} />
+          </div>
+        )}
+
         {activeTab === 'routes' && (
           <RoutesTab
             corridors={corridors}
@@ -238,6 +300,8 @@ export function App() {
             isLoading={isLoading && lastSyncedAt === null}
             tripDirection={tripDirection}
             onChangeTripDirection={setTripDirection}
+            departAt={departAt}
+            onChangeDepartAt={setDepartAt}
             resortStatuses={resortStatuses}
             selectedResortId={selectedResortId}
             onSelectResort={handleSelectResort}
@@ -261,19 +325,28 @@ export function App() {
         )}
 
         {activeTab === 'map' && (
-          <MapTab
-            corridors={corridors}
-            cameras={allCameras}
-            passLevelsByPassId={passLevelsByPassId}
-            passWeatherByPassId={passWeatherByPassId}
-            resortStatuses={resortStatuses}
-            selectedResortId={selectedResortId}
-            onSelectResort={handleSelectResort}
-            focusedCorridorId={focusedMapCorridor}
-            onFocusCorridor={setFocusedMapCorridor}
-            cameraRefreshBucket={cameraRefreshBucket}
-            onZoomCamera={setZoomedCamera}
-          />
+          <Suspense
+            fallback={
+              <div
+                data-testid="map-loading"
+                className="h-80 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60"
+              />
+            }
+          >
+            <MapTab
+              corridors={corridors}
+              cameras={allCameras}
+              passLevelsByPassId={passLevelsByPassId}
+              passWeatherByPassId={passWeatherByPassId}
+              resortStatuses={resortStatuses}
+              selectedResortId={selectedResortId}
+              onSelectResort={handleSelectResort}
+              focusedCorridorId={focusedMapCorridor}
+              onFocusCorridor={setFocusedMapCorridor}
+              cameraRefreshBucket={cameraRefreshBucket}
+              onZoomCamera={setZoomedCamera}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'prep' && (

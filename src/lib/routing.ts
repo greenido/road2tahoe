@@ -1,13 +1,34 @@
 import { CORRIDOR_CONFIGS, ORIGIN_PRESETS } from '../data/corridors';
+import { typicalTraffic } from './traffic';
 import type {
   ChainControlLevel,
   Coordinates,
   CorridorConfig,
   NormalizedLaneClosure,
   OriginId,
+  SignDelay,
   TravelEstimate,
   TripDirection,
 } from '../types/tahoe';
+
+/**
+ * A start point given by coordinates rather than a preset: the phone's GPS
+ * fix, or the spot the driver saved as home. `coords` carries either one.
+ */
+export function customOrigin(
+  originId: OriginId,
+  coords: Coordinates | null,
+): { coords: Coordinates; label: string } | null {
+  if (!coords) return null;
+  if (originId === 'gps') return { coords, label: 'My GPS Location' };
+  if (originId === 'home') return { coords, label: 'Home' };
+  return null;
+}
+
+/** Preset to fall back on when a custom origin has no coordinates. */
+function presetFor(originId: OriginId) {
+  return ORIGIN_PRESETS.find((p) => p.id === originId) ?? ORIGIN_PRESETS[0];
+}
 
 export function formatDurationMinutes(totalMinutes: number): string {
   const safe = Math.max(1, Math.round(totalMinutes));
@@ -73,21 +94,26 @@ export function computeTravelEstimate(
   chainLevel: ChainControlLevel,
   closures: NormalizedLaneClosure[] = [],
   tripDirection: TripDirection = 'to_tahoe',
+  options: {
+    /** Departure time (ms); adds typical traffic for that time. */
+    departAt?: number;
+    /** Delay reported on Caltrans signs for this direction. */
+    signDelay?: SignDelay | null;
+  } = {},
 ): TravelEstimate {
   let miles: number;
   let baseMinutes: number;
   let originLabel: string;
 
-  if (originId === 'gps' && gpsCoords) {
+  const custom = customOrigin(originId, gpsCoords);
+  if (custom) {
     // Winding Sierra road factor ~1.32x straight-line distance, ~53 mph average highway speed
-    const directMiles = haversineMiles(gpsCoords, corridor.destinationCoords);
+    const directMiles = haversineMiles(custom.coords, corridor.destinationCoords);
     miles = Math.max(8, Math.round(directMiles * 1.32));
     baseMinutes = Math.max(12, Math.round((miles / 53) * 60));
-    originLabel = 'My GPS Location';
+    originLabel = custom.label;
   } else {
-    const fallbackId = originId === 'gps' ? 'los_altos' : originId;
-    const preset =
-      ORIGIN_PRESETS.find((p) => p.id === fallbackId) ?? ORIGIN_PRESETS[0];
+    const preset = presetFor(originId);
     const base = corridor.baseRoutesByOrigin[preset.id];
     miles = base.miles;
     baseMinutes = base.baseMinutes;
@@ -102,18 +128,37 @@ export function computeTravelEstimate(
   ).length;
   const workZoneDelay = mainlineLaneWorkCount > 0 && chainLevel !== 'CLOSED' ? 10 : 0;
 
-  const delayMinutes = chainDelay.minutes + workZoneDelay;
+  // A closed pass is a hold, not a traffic jam: don't stack traffic on it.
+  const traffic =
+    options.departAt !== undefined && chainLevel !== 'CLOSED'
+      ? typicalTraffic(options.departAt, tripDirection)
+      : { factor: 1, label: null };
+  const trafficMinutes = Math.round(baseMinutes * (traffic.factor - 1));
+  const signDelay = chainLevel !== 'CLOSED' ? options.signDelay ?? null : null;
+  const signMinutes = signDelay?.minutes ?? 0;
+
+  const delayMinutes = chainDelay.minutes + workZoneDelay + trafficMinutes + signMinutes;
   const totalMinutes = baseMinutes + delayMinutes;
-  const delayReason =
+  const roadReason =
     workZoneDelay > 0 && chainDelay.minutes === 0
       ? `+${workZoneDelay}m active Caltrans lane work`
       : workZoneDelay > 0
         ? `${chainDelay.reason} (+${workZoneDelay}m lane work)`
         : chainDelay.reason;
+  const delayReason = [
+    roadReason,
+    signMinutes > 0 ? `+${signMinutes}m reported on Caltrans signs` : null,
+    trafficMinutes > 0 ? `+${formatDurationMinutes(trafficMinutes)} typical ${traffic.label}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return {
     miles,
     baseMinutes,
+    trafficMinutes,
+    trafficLabel: trafficMinutes > 0 ? traffic.label : null,
+    signDelay,
     delayMinutes,
     totalMinutes,
     formattedDuration: formatDurationMinutes(totalMinutes),
@@ -142,22 +187,23 @@ export function buildDirectionsUrls(
   tripDirection: TripDirection = 'to_tahoe',
 ): NavigationUrls {
   const tahoeEnd = `${tahoeCoords.lat},${tahoeCoords.lon}`;
-  const usingGps = originId === 'gps' && gpsCoords !== null;
-  const gpsParam = usingGps
-    ? `${gpsCoords!.lat.toFixed(5)},${gpsCoords!.lon.toFixed(5)}`
+  const custom = customOrigin(originId, gpsCoords);
+  const customParam = custom
+    ? `${custom.coords.lat.toFixed(5)},${custom.coords.lon.toFixed(5)}`
     : '';
-  const fallbackId = originId === 'gps' ? 'los_altos' : originId;
-  const homePreset =
-    ORIGIN_PRESETS.find((p) => p.id === fallbackId) ?? ORIGIN_PRESETS[0];
+  const usingGps = originId === 'gps' && custom !== null;
+  const savedHome = originId === 'home' && custom !== null;
+  const homePreset = presetFor(originId);
+  const homeQuery = savedHome ? customParam : homePreset.mapQuery;
 
   let start: string;
   let end: string;
   if (tripDirection === 'home') {
     // Heading home: GPS means "where I am now"; otherwise start from the Tahoe end.
-    start = usingGps ? gpsParam : tahoeEnd;
-    end = homePreset.mapQuery;
+    start = usingGps ? customParam : tahoeEnd;
+    end = homeQuery;
   } else {
-    start = usingGps ? gpsParam : homePreset.mapQuery;
+    start = custom ? customParam : homePreset.mapQuery;
     end = tahoeEnd;
   }
 
@@ -181,7 +227,12 @@ export function buildDirectionsUrls(
 
   // Waze always starts from the phone's current location and takes one
   // destination (no stops), so it gets coordinates for the far end only.
-  const wazeTarget = tripDirection === 'home' ? homePreset.coords : tahoeCoords;
+  const wazeTarget =
+    tripDirection === 'home'
+      ? savedHome
+        ? custom!.coords
+        : homePreset.coords
+      : tahoeCoords;
   const wazeParams = new URLSearchParams({
     ll: `${wazeTarget.lat},${wazeTarget.lon}`,
     navigate: 'yes',

@@ -27,6 +27,19 @@ self.addEventListener('install', (event) => {
         (m) => m[1],
       );
       await cache.addAll(assets);
+      // Chunks the bundles load on demand (the Map tab): best effort, so the
+      // map also works offline. A miss here must not fail the install.
+      const chunks = new Set();
+      for (const asset of assets.filter((a) => a.endsWith('.js'))) {
+        const res = await cache.match(asset, MATCH);
+        const code = res ? await res.text() : '';
+        for (const m of code.matchAll(/["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g)) {
+          chunks.add(`./assets/${m[1]}`);
+        }
+      }
+      await Promise.all(
+        [...chunks].filter((c) => !assets.includes(c)).map((c) => cache.add(c).catch(() => {})),
+      );
       await self.skipWaiting();
     })(),
   );

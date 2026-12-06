@@ -26,6 +26,9 @@ class FakeCache {
       this.store.set(abs(request), response);
     }
   }
+  async add(request: string) {
+    await this.addAll([request]);
+  }
   async put(request: unknown, response: Response) {
     this.store.set(urlOf(request), response);
   }
@@ -42,7 +45,8 @@ function loadServiceWorker() {
     [abs('./manifest.webmanifest'), () => new Response('{"name":"Road 2 Tahoe"}')],
     [abs('./icons/icon.svg'), () => new Response('<svg/>')],
     [abs('./icons/icon-192.png'), () => new Response('png')],
-    [abs('./assets/index-abc123.js'), () => new Response('console.log(1)')],
+    [abs('./assets/index-abc123.js'), () => new Response('import("./MapTab-xyz789.js")')],
+    [abs('./assets/MapTab-xyz789.js'), () => new Response('export const MapTab = 1')],
     [abs('./assets/index-def456.css'), () => new Response('body{}')],
   ]);
   let offline = false;
@@ -128,7 +132,7 @@ beforeEach(() => {
 });
 
 describe('Service worker install', () => {
-  it('pre-caches the app shell and the bundles index.html points at', async () => {
+  it('pre-caches the app shell, the bundles index.html points at, and their lazy chunks', async () => {
     await sw.lifecycle('install');
     expect([...sw.shell().store.keys()].sort()).toEqual(
       [
@@ -139,6 +143,7 @@ describe('Service worker install', () => {
         './icons/icon-192.png',
         './assets/index-abc123.js',
         './assets/index-def456.css',
+        './assets/MapTab-xyz789.js',
       ]
         .map(abs)
         .sort(),
@@ -152,6 +157,13 @@ describe('Service worker install', () => {
     sw.routes.delete(abs('./icons/icon-192.png'));
     await expect(sw.lifecycle('install')).rejects.toThrow(/icon-192/);
     expect(sw.self.skipWaiting).not.toHaveBeenCalled();
+  });
+
+  it('still installs when a lazy chunk is missing (the map just needs signal)', async () => {
+    sw.routes.delete(abs('./assets/MapTab-xyz789.js'));
+    await sw.lifecycle('install');
+    expect(sw.shell().store.has(abs('./assets/index-abc123.js'))).toBe(true);
+    expect(sw.self.skipWaiting).toHaveBeenCalled();
   });
 });
 
@@ -216,7 +228,7 @@ describe('App files (assets)', () => {
 
   it('serves hashed bundles from the cache without touching the network', async () => {
     const { response } = await sw.request('./assets/index-abc123.js');
-    expect(await response!.text()).toBe('console.log(1)');
+    expect(await response!.text()).toBe('import("./MapTab-xyz789.js")');
     expect(sw.network).not.toHaveBeenCalled();
   });
 

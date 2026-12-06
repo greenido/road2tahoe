@@ -6,6 +6,7 @@ import { DeparturePlanner } from './DeparturePlanner';
 import { formatBlockTime, type PassOutlook } from '../lib/outlook';
 import { ResortRouteCard } from './ResortRouteCard';
 import { TripDirectionToggle } from './TripDirectionToggle';
+import { DepartureTimePicker } from './DepartureTimePicker';
 import type {
   CameraCorridorFilter,
   CorridorId,
@@ -24,6 +25,8 @@ interface RoutesTabProps {
   isLoading: boolean;
   tripDirection: TripDirection;
   onChangeTripDirection: (next: TripDirection) => void;
+  departAt: number | null;
+  onChangeDepartAt: (next: number | null) => void;
   resortStatuses: ResortStatus[];
   selectedResortId: ResortId | null;
   onSelectResort: (id: ResortId | null) => void;
@@ -40,6 +43,8 @@ export function RoutesTab({
   isLoading,
   tripDirection,
   onChangeTripDirection,
+  departAt,
+  onChangeDepartAt,
   resortStatuses,
   selectedResortId,
   onSelectResort,
@@ -68,6 +73,34 @@ export function RoutesTab({
     .map((id) => corridors.find((c) => c.config.id === id))
     .filter((c): c is CorridorStatus => !!c);
 
+  // Active NOAA / NWS Sierra alerts, shown under the answer card.
+  const alertsBanner =
+    alerts.length > 0 ? (
+      <div
+        data-testid="sierra-alerts-banner"
+        className="rounded-xl border border-rose-500/50 bg-rose-950/40 p-3 text-rose-100 space-y-1.5"
+      >
+        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-300">
+          <ShieldAlert className="h-4 w-4 shrink-0" />
+          <span>
+            {alerts.length} Active NOAA Sierra Weather Alert
+            {alerts.length === 1 ? '' : 's'}
+          </span>
+        </div>
+        {alerts.slice(0, 2).map((alert) => (
+          <div key={alert.id} className="text-xs leading-snug">
+            <strong className="text-white">{alert.event}:</strong>{' '}
+            {alert.onset && alert.ends ? (
+              <span data-testid="alert-window">
+                {formatBlockTime(alert.onset)} → {formatBlockTime(alert.ends)}.{' '}
+              </span>
+            ) : null}
+            {alert.headline}
+          </div>
+        ))}
+      </div>
+    ) : null;
+
   return (
     <section aria-label="Tahoe Corridor Comparison" className="space-y-3.5">
       <ResortPicker value={selectedResortId} onChange={onSelectResort} />
@@ -75,37 +108,12 @@ export function RoutesTab({
         value={tripDirection}
         onChange={onChangeTripDirection}
       />
-
-      {/* Active NOAA / NWS Sierra Alerts Banner */}
-      {alerts.length > 0 && (
-        <div
-          data-testid="sierra-alerts-banner"
-          className="rounded-xl border border-rose-500/50 bg-rose-950/40 p-3 text-rose-100 space-y-1.5"
-        >
-          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-300">
-            <ShieldAlert className="h-4 w-4 shrink-0" />
-            <span>
-              {alerts.length} Active NOAA Sierra Weather Alert
-              {alerts.length === 1 ? '' : 's'}
-            </span>
-          </div>
-          {alerts.slice(0, 2).map((alert) => (
-            <div key={alert.id} className="text-xs leading-snug">
-              <strong className="text-white">{alert.event}:</strong>{' '}
-              {alert.onset && alert.ends ? (
-                <span data-testid="alert-window">
-                  {formatBlockTime(alert.onset)} → {formatBlockTime(alert.ends)}.{' '}
-                </span>
-              ) : null}
-              {alert.headline}
-            </div>
-          ))}
-        </div>
-      )}
+      <DepartureTimePicker value={departAt} onChange={onChangeDepartAt} />
 
       {/* Corridor Comparison Grid */}
       {isLoading ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          {alertsBanner && <div className="lg:col-span-2">{alertsBanner}</div>}
           {[1, 2, 3, 4].map((idx) => (
             <div
               key={idx}
@@ -125,6 +133,7 @@ export function RoutesTab({
               <PassOverviewCard corridors={corridors} />
             )}
           </div>
+          {alertsBanner && <div className="lg:col-span-2">{alertsBanner}</div>}
           <div className="lg:col-span-2">
             <DeparturePlanner
               corridors={plannerCorridors}

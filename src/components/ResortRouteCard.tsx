@@ -1,4 +1,6 @@
-import { Car, Clock, ExternalLink, MapPin, Navigation, X } from 'lucide-react';
+import { useState } from 'react';
+import { Car, Clock, ExternalLink, MapPin, Navigation, Share2, X } from 'lucide-react';
+import { buildShareUrl, shareTrip } from '../lib/share';
 import { ChainBadge, VerdictBadge } from './Badges';
 import type { ResortRouteStatus, ResortStatus } from '../types/tahoe';
 
@@ -46,12 +48,33 @@ function RouteBlock({
         <span className="text-[0.8125rem] text-slate-100">{route.verdict.headline}</span>
       </div>
       <p className="flex items-center gap-1.5 text-[0.8125rem] text-slate-300">
-        <Clock className="h-4 w-4 text-sky-400" />
-        <strong className="tabular-nums text-white">{route.formattedDuration}</strong>
+        <Clock className={featured ? 'h-5 w-5 text-sky-400' : 'h-4 w-4 text-sky-400'} />
+        <strong
+          data-testid={featured ? 'resort-glance-time' : undefined}
+          className={`tabular-nums text-white ${featured ? 'text-2xl font-black' : ''}`}
+        >
+          {route.formattedDuration}
+        </strong>
         <span>
           · {route.miles} mi {goingHome ? `to ${homeLabel}` : 'to the lot'}
         </span>
       </p>
+      {(corridor.travel.trafficLabel || corridor.travel.signDelay) && (
+        <p className="text-xs text-amber-200/90">
+          Includes{' '}
+          {[
+            corridor.travel.signDelay
+              ? `+${corridor.travel.signDelay.minutes}m for “${corridor.travel.signDelay.text}”`
+              : null,
+            corridor.travel.trafficLabel
+              ? `typical ${corridor.travel.trafficLabel}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' and ')}
+          .
+        </p>
+      )}
       {route.lastMile.length > 0 && (
         <ul className="space-y-1">
           {route.lastMile.map((stretch) => (
@@ -116,6 +139,25 @@ export function ResortRouteCard({ status, onClear }: ResortRouteCardProps) {
   const other = best === primary ? alternate : primary;
   const goingHome = best.corridor.travel.tripDirection === 'home';
   const homeLabel = best.corridor.travel.originLabel;
+  const [shareNote, setShareNote] = useState<string | null>(null);
+
+  const handleShare = async () => {
+    const url = buildShareUrl({
+      resort: resort.id,
+      dir: best.corridor.travel.tripDirection,
+    });
+    const result = await shareTrip(
+      url,
+      goingHome ? `Home from ${resort.shortName}` : `Road to ${resort.name}`,
+    );
+    setShareNote(
+      result === 'copied'
+        ? 'Link copied'
+        : result === 'failed'
+          ? `Copy this link: ${url}`
+          : null,
+    );
+  };
 
   return (
     <section
@@ -142,15 +184,35 @@ export function ResortRouteCard({ status, onClear }: ResortRouteCardProps) {
             </a>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClear}
-          aria-label="Clear resort and compare all passes"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <div className="flex shrink-0 gap-1.5">
+          <button
+            type="button"
+            data-testid="share-trip"
+            onClick={() => void handleShare()}
+            aria-label="Share this route"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-sky-300 hover:text-white"
+          >
+            <Share2 className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label="Clear resort and compare all passes"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
       </div>
+      {shareNote && (
+        <p
+          data-testid="share-note"
+          role="status"
+          className="break-all text-xs font-semibold text-sky-200"
+        >
+          {shareNote}
+        </p>
+      )}
 
       {recommendationReason && (
         <p
