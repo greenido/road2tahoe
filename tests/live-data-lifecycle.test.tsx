@@ -33,7 +33,7 @@ describe('Data that ages out while the app is open', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     await renderLive();
     expect(within(card('i80')).getByText('GO')).toBeInTheDocument();
-    expect(screen.getByTestId('best-route-card')).toHaveTextContent(/Easiest pass/);
+    expect(screen.getByTestId('pick-resort-prompt')).toBeInTheDocument();
 
     // 21 minutes pass with no successful sync (e.g. the phone slept)
     vi.setSystemTime(Date.now() + 21 * 60 * 1000);
@@ -48,7 +48,7 @@ describe('Data that ages out while the app is open', () => {
       expect(within(card(id)).getAllByText('NO DATA').length).toBeGreaterThan(0);
     }
     expect(within(card('i80')).getByText(/last known clear \(R-0\)/)).toBeInTheDocument();
-    expect(screen.getByTestId('best-route-card')).toHaveTextContent("Can't recommend a route");
+    expect(screen.getByTestId('pass-overview-card')).toHaveTextContent('There is no current chain-control data');
   });
 
   it('is STALE right away when Caltrans itself says its file is old, even on a fresh sync', async () => {

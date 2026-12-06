@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { pickBestRoute, rankCorridors } from '../src/lib/recommend';
 import { buildNavigationUrls, getCorridorById } from '../src/lib/routing';
 import {
   SNAPSHOT_MAX_AGE_MS,
@@ -7,12 +6,6 @@ import {
   loadSnapshot,
   saveSnapshot,
 } from '../src/lib/snapshot';
-import { synthesizeDashboard } from '../src/lib/synthesizeCorridors';
-import type {
-  ChainControlLevel,
-  CorridorId,
-  NormalizedChainCheckpoint,
-} from '../src/types/tahoe';
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -73,76 +66,6 @@ describe('Offline snapshot (#5)', () => {
       JSON.stringify({ version: 1, savedAt: new Date().toISOString() }),
     );
     expect(loadSnapshot(Date.now(), storage)).toBeNull();
-  });
-});
-
-function cp(corridorId: CorridorId, level: ChainControlLevel): NormalizedChainCheckpoint {
-  return {
-    id: `${corridorId}-${level}`,
-    route: corridorId,
-    corridorId,
-    locationName: 'x',
-    nearbyPlace: '',
-    county: '',
-    direction: 'East',
-    elevationFt: 6000,
-    milepost: 0,
-    latitude: 0,
-    longitude: 0,
-    level,
-    description: '',
-    updatedAt: '',
-    statusSince: null,
-  };
-}
-
-function corridorsWith(
-  levels: Partial<Record<CorridorId, ChainControlLevel>>,
-  vehicle = { drivetrain: '2wd' as const, carryingChains: true },
-) {
-  return synthesizeDashboard({
-    simulatorMode: 'live',
-    originId: 'san_francisco',
-    gpsCoords: null,
-    vehicle,
-    chainCheckpoints: Object.entries(levels).map(([id, level]) =>
-      cp(id as CorridorId, level!),
-    ),
-    cameras: [],
-    cmsSigns: [],
-    closures: [],
-    weatherByPassId: {},
-    alerts: [],
-  }).corridors;
-}
-
-describe('Best route right now (#7)', () => {
-  it('prefers the road your car can drive without chaining, then the faster one', () => {
-    const corridors = corridorsWith({ i80: 'R-2', us50: 'R-0', sr88: 'R-0', sr89: 'R-1' });
-    const ranked = rankCorridors(corridors).map((c) => c.config.id);
-    // US-50 (202m) and SR-88 (205m) are both GO from SF; US-50 is faster.
-    expect(ranked.slice(0, 2)).toEqual(['us50', 'sr88']);
-    expect(ranked.at(-1)).toBe('i80');
-
-    const result = pickBestRoute(corridors);
-    expect(result.kind).toBe('best');
-    if (result.kind === 'best') expect(result.best.config.id).toBe('us50');
-  });
-
-  it('never recommends a road with no data, and says so when nothing has data', () => {
-    const someData = pickBestRoute(corridorsWith({ sr88: 'R-1' }));
-    expect(someData.kind).toBe('best');
-    if (someData.kind === 'best') expect(someData.best.config.id).toBe('sr88');
-
-    expect(pickBestRoute(corridorsWith({})).kind).toBe('no_data');
-  });
-
-  it('reports when every road is blocked for this car', () => {
-    const corridors = corridorsWith(
-      { i80: 'CLOSED', us50: 'R-3', sr88: 'R-2', sr89: 'CLOSED' },
-      { drivetrain: '2wd', carryingChains: false },
-    );
-    expect(pickBestRoute(corridors).kind).toBe('all_blocked');
   });
 });
 
