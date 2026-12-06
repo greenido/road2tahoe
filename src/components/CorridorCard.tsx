@@ -157,6 +157,14 @@ export function CorridorCard({
           <p className="text-xs text-slate-300 leading-snug">
             {verdict.detail}
           </p>
+          {travel.signDelay && (
+            <p
+              data-testid={`sign-delay-${config.id}`}
+              className="rounded border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-100"
+            >
+              Caltrans sign: “{travel.signDelay.text}” (+{travel.signDelay.minutes}m)
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-xs text-slate-400">
             <span>
               {travel.tripDirection === 'home' ? 'To' : 'From'}{' '}

@@ -42,12 +42,20 @@ export interface VehicleVerdict {
   maxSpeedMph: number | null;
 }
 
-export type OriginId =
+/** Starting points with known drive times to each pass. */
+export type PresetOriginId =
   | 'los_altos'
+  | 'san_jose'
+  | 'peninsula'
   | 'san_francisco'
+  | 'marin'
   | 'oakland'
+  | 'walnut_creek'
   | 'sacramento'
-  | 'gps';
+  | 'davis';
+
+/** 'gps' = where the phone is now; 'home' = a spot the driver saved. */
+export type OriginId = PresetOriginId | 'gps' | 'home';
 
 export interface Coordinates {
   lat: number;
@@ -55,7 +63,7 @@ export interface Coordinates {
 }
 
 export interface OriginPreset {
-  id: Exclude<OriginId, 'gps'>;
+  id: PresetOriginId;
   label: string;
   shortLabel: string;
   coords: Coordinates;
@@ -171,7 +179,7 @@ export interface CorridorConfig {
   winterWarning?: string;
   snowZoneSummary: string;
   baseRoutesByOrigin: Record<
-    Exclude<OriginId, 'gps'>,
+    PresetOriginId,
     { miles: number; baseMinutes: number }
   >;
   polyline: [number, number][];
@@ -289,9 +297,22 @@ export interface SubConnectorStatus {
   weather?: SummitWeather;
 }
 
+/** A delay a Caltrans overhead sign reports (traffic hold, escort, spinout…). */
+export interface SignDelay {
+  minutes: number;
+  /** The sign text that triggered it. */
+  text: string;
+}
+
 export interface TravelEstimate {
   miles: number;
   baseMinutes: number;
+  /** Extra minutes from typical traffic at the departure time. */
+  trafficMinutes: number;
+  /** e.g. "Fri afternoon getaway traffic"; null when traffic is light. */
+  trafficLabel: string | null;
+  /** Delay reported on Caltrans signs for this direction, if any. */
+  signDelay: SignDelay | null;
   delayMinutes: number;
   totalMinutes: number;
   formattedDuration: string;

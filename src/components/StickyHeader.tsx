@@ -29,8 +29,10 @@ interface StickyHeaderProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   originId: OriginId;
+  /** Whether a home location has been saved. */
+  hasHome: boolean;
   gpsStatus: 'idle' | 'locating' | 'ready' | 'error';
-  onChangeOrigin: (origin: OriginId) => void;
+  onChangeOrigin: (origin: OriginId | 'set_home') => void;
   vehicle: VehicleProfile;
   onChangeDrivetrain: (drivetrain: VehicleDrivetrain) => void;
   onToggleChains: () => void;
@@ -91,6 +93,7 @@ export function StickyHeader({
   activeTab,
   onSelectTab,
   originId,
+  hasHome,
   gpsStatus,
   onChangeOrigin,
   vehicle,
@@ -243,20 +246,27 @@ export function StickyHeader({
             <select
               aria-label="Departure origin"
               value={originId}
-              onChange={(e) => onChangeOrigin(e.target.value as OriginId)}
+              onChange={(e) =>
+                onChangeOrigin(e.target.value as OriginId | 'set_home')
+              }
               className="h-11 w-full appearance-none rounded-lg border border-slate-800 bg-slate-900 pl-8 pr-2 text-[0.8125rem] font-medium text-slate-100 focus:border-sky-400 focus:outline-none"
             >
+              {/* Short names: the select is ~100px wide on a phone */}
               {ORIGIN_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
-                  {preset.label}
+                  {preset.shortLabel}
                 </option>
               ))}
+              {hasHome && <option value="home">Home</option>}
               <option value="gps">
                 {gpsStatus === 'locating'
-                  ? 'GPS Locating...'
+                  ? 'Locating…'
                   : gpsStatus === 'ready'
-                    ? 'My GPS Location'
-                    : 'Use Browser GPS'}
+                    ? 'My location'
+                    : 'Use my location'}
+              </option>
+              <option value="set_home">
+                {hasHome ? 'Set home to here' : 'Save here as home'}
               </option>
             </select>
           </div>

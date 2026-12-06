@@ -169,9 +169,9 @@ describe('<App /> integration across Routes, Cams, Map, and Prep tabs', () => {
     );
     expect(screen.getByText('Hwy 80 at Donner Summit')).toBeInTheDocument();
 
-    // Switch to Map tab & verify Pass Elevation benchmarks
+    // Switch to Map tab (loaded on demand) & verify Pass Elevation benchmarks
     fireEvent.click(screen.getByTestId('mobile-tab-map'));
-    const chart = screen.getByTestId('pass-elevation-chart');
+    const chart = await screen.findByTestId('pass-elevation-chart');
     expect(chart).toHaveTextContent('7,259 ft');
     expect(chart).toHaveTextContent('7,199 ft');
     expect(chart).toHaveTextContent('7,382 ft');

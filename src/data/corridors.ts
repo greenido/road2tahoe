@@ -4,6 +4,11 @@ import type {
   PassMetadata,
 } from '../types/tahoe';
 
+/**
+ * Drive times for the presets added after the original four (San Jose,
+ * San Mateo, San Rafael, Walnut Creek, Davis) are free-flow estimates derived
+ * from the nearest original origin; typical traffic is added on top at runtime.
+ */
 export const ORIGIN_PRESETS: OriginPreset[] = [
   {
     id: 'los_altos',
@@ -13,11 +18,32 @@ export const ORIGIN_PRESETS: OriginPreset[] = [
     mapQuery: 'Los Altos, CA',
   },
   {
+    id: 'san_jose',
+    label: 'San Jose',
+    shortLabel: 'San Jose',
+    coords: { lat: 37.3382, lon: -121.8863 },
+    mapQuery: 'San Jose, CA',
+  },
+  {
+    id: 'peninsula',
+    label: 'San Mateo / Peninsula',
+    shortLabel: 'San Mateo',
+    coords: { lat: 37.563, lon: -122.3255 },
+    mapQuery: 'San Mateo, CA',
+  },
+  {
     id: 'san_francisco',
     label: 'San Francisco',
     shortLabel: 'San Francisco',
     coords: { lat: 37.7749, lon: -122.4194 },
     mapQuery: 'San Francisco, CA',
+  },
+  {
+    id: 'marin',
+    label: 'San Rafael / Marin',
+    shortLabel: 'San Rafael',
+    coords: { lat: 37.9735, lon: -122.5311 },
+    mapQuery: 'San Rafael, CA',
   },
   {
     id: 'oakland',
@@ -27,11 +53,25 @@ export const ORIGIN_PRESETS: OriginPreset[] = [
     mapQuery: 'Oakland, CA',
   },
   {
+    id: 'walnut_creek',
+    label: 'Walnut Creek / Tri-Valley',
+    shortLabel: 'Walnut Creek',
+    coords: { lat: 37.9101, lon: -122.0652 },
+    mapQuery: 'Walnut Creek, CA',
+  },
+  {
     id: 'sacramento',
     label: 'Sacramento',
     shortLabel: 'Sacramento',
     coords: { lat: 38.5816, lon: -121.4944 },
     mapQuery: 'Sacramento, CA',
+  },
+  {
+    id: 'davis',
+    label: 'Davis',
+    shortLabel: 'Davis',
+    coords: { lat: 38.5449, lon: -121.7405 },
+    mapQuery: 'Davis, CA',
   },
 ];
 
@@ -97,6 +137,11 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     snowZoneSummary: 'Colfax → Gold Run → Nyack → Kingvale → Donner Summit → Truckee',
     baseRoutesByOrigin: {
       los_altos: { miles: 222, baseMinutes: 225 },
+      san_jose: { miles: 216, baseMinutes: 218 },
+      peninsula: { miles: 205, baseMinutes: 210 },
+      marin: { miles: 190, baseMinutes: 192 },
+      walnut_creek: { miles: 177, baseMinutes: 172 },
+      davis: { miles: 117, baseMinutes: 112 },
       san_francisco: { miles: 192, baseMinutes: 195 },
       oakland: { miles: 184, baseMinutes: 182 },
       sacramento: { miles: 102, baseMinutes: 100 },
@@ -127,6 +172,11 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     snowZoneSummary: 'Placerville → Riverton / Kyburz → Twin Bridges → Echo Summit → Meyers',
     baseRoutesByOrigin: {
       los_altos: { miles: 215, baseMinutes: 228 },
+      san_jose: { miles: 209, baseMinutes: 222 },
+      peninsula: { miles: 198, baseMinutes: 210 },
+      marin: { miles: 188, baseMinutes: 200 },
+      walnut_creek: { miles: 167, baseMinutes: 178 },
+      davis: { miles: 119, baseMinutes: 124 },
       san_francisco: { miles: 188, baseMinutes: 202 },
       oakland: { miles: 180, baseMinutes: 190 },
       sacramento: { miles: 104, baseMinutes: 112 },
@@ -160,6 +210,11 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     snowZoneSummary: 'Jackson → Pine Grove → Peddler Hill → Silver Lake → Carson Spur → Carson Pass',
     baseRoutesByOrigin: {
       los_altos: { miles: 196, baseMinutes: 215 },
+      san_jose: { miles: 187, baseMinutes: 205 },
+      peninsula: { miles: 185, baseMinutes: 205 },
+      marin: { miles: 195, baseMinutes: 215 },
+      walnut_creek: { miles: 160, baseMinutes: 180 },
+      davis: { miles: 110, baseMinutes: 128 },
       san_francisco: { miles: 182, baseMinutes: 205 },
       oakland: { miles: 170, baseMinutes: 192 },
       sacramento: { miles: 92, baseMinutes: 110 },
@@ -191,6 +246,11 @@ export const CORRIDOR_CONFIGS: CorridorConfig[] = [
     snowZoneSummary: 'Truckee → Olympic Valley → Tahoe City → Tahoma → Emerald Bay → Meyers / Luther Pass',
     baseRoutesByOrigin: {
       los_altos: { miles: 230, baseMinutes: 242 },
+      san_jose: { miles: 224, baseMinutes: 236 },
+      peninsula: { miles: 213, baseMinutes: 225 },
+      marin: { miles: 198, baseMinutes: 207 },
+      walnut_creek: { miles: 185, baseMinutes: 190 },
+      davis: { miles: 129, baseMinutes: 131 },
       san_francisco: { miles: 200, baseMinutes: 212 },
       oakland: { miles: 192, baseMinutes: 198 },
       sacramento: { miles: 114, baseMinutes: 118 },

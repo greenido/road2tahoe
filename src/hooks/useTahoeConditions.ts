@@ -44,6 +44,8 @@ export interface UseTahoeConditionsArgs {
   vehicle: VehicleProfile;
   simulatorMode: SimulatorMode;
   tripDirection?: TripDirection;
+  /** Planned departure (ms); null or omitted = now. */
+  departAt?: number | null;
 }
 
 export function useTahoeConditions({
@@ -52,6 +54,7 @@ export function useTahoeConditions({
   vehicle,
   simulatorMode,
   tripDirection = 'to_tahoe',
+  departAt = null,
 }: UseTahoeConditionsArgs) {
   // Last good sync from a previous visit: instant first paint, and something to
   // show when the first fetch fails in a dead zone.
@@ -302,8 +305,11 @@ export function useTahoeConditions({
         // Before the first sync every feed is effectively missing.
         failedFeeds: lastSyncedAt ? failedFeeds : ALL_CALTRANS_FEEDS,
         dataAgeMinutes,
+        departAt: departAt ?? now,
       }),
     [
+      departAt,
+      now,
       tripDirection,
       failedFeeds,
       dataAgeMinutes,

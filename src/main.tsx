@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
+import { applySharedTripFromUrl } from './lib/share';
+
+// A shared link (?resort=…&dir=…) is applied before the app reads saved prefs.
+applySharedTripFromUrl();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

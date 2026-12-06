@@ -6,6 +6,7 @@ import {
 } from './caltrans';
 import { buildNavigationUrls, computeTravelEstimate } from './routing';
 import { getSimulatedWorldState } from './simulator';
+import { signDelayFor } from './traffic';
 import { evaluateVehicleVerdict, staleVerdict } from './verdict';
 import type {
   ChainControlLevel,
@@ -161,6 +162,8 @@ export interface SynthesizeInput {
   failedFeeds?: CaltransFeedKey[];
   /** Minutes since the live data was last known current; null if unknown. */
   dataAgeMinutes?: number | null;
+  /** Departure time (ms) for typical-traffic estimates; omit for free flow. */
+  departAt?: number;
 }
 
 export interface SynthesizedDashboard {
@@ -275,6 +278,20 @@ export function synthesizeDashboard(
       isStale && ageMinutes !== null
         ? staleVerdict(chainLevel, ageMinutes)
         : evaluateVehicleVerdict(chainLevel, input.vehicle);
+    const corridorCms = sim
+      ? [
+          ...sim.cmsSigns.filter((s) => s.corridorId === config.id),
+          ...input.cmsSigns.filter((s) => s.corridorId === config.id).slice(0, 1),
+        ]
+      : input.cmsSigns.filter((s) => s.corridorId === config.id);
+    // Old signs are no evidence of a hold now.
+    const signDelay = isStale
+      ? null
+      : signDelayFor(
+          corridorCms,
+          CHECKPOINT_DIRECTION[config.id]?.[tripDirection] ?? null,
+        );
+
     const travel = computeTravelEstimate(
       config,
       input.originId,
@@ -282,16 +299,10 @@ export function synthesizeDashboard(
       chainLevel,
       corridorClosures,
       tripDirection,
+      { departAt: input.departAt, signDelay },
     );
     const weather =
       effectiveWeatherByPassId[passId] ?? makeFallbackWeather(passId);
-
-    const corridorCms = sim
-      ? [
-          ...sim.cmsSigns.filter((s) => s.corridorId === config.id),
-          ...input.cmsSigns.filter((s) => s.corridorId === config.id).slice(0, 1),
-        ]
-      : input.cmsSigns.filter((s) => s.corridorId === config.id);
 
     const corridorCameras = input.cameras.filter(
       (cam) =>

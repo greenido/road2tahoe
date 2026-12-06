@@ -2,6 +2,7 @@ import { ORIGIN_PRESETS } from '../data/corridors';
 import { RESORTS } from '../data/resorts';
 import { VEHICLE_DRIVETRAIN_OPTIONS } from './verdict';
 import type {
+  Coordinates,
   OriginId,
   ResortId,
   TextSize,
@@ -37,7 +38,23 @@ export function nextTextSize(current: TextSize): TextSize {
  * is checked before use; anything invalid falls back to the default.
  */
 export function isOriginId(value: unknown): value is OriginId {
-  return value === 'gps' || ORIGIN_PRESETS.some((p) => p.id === value);
+  return (
+    value === 'gps' ||
+    value === 'home' ||
+    ORIGIN_PRESETS.some((p) => p.id === value)
+  );
+}
+
+export function isCoordinatesOrNull(value: unknown): value is Coordinates | null {
+  if (value === null) return true;
+  if (typeof value !== 'object') return false;
+  const { lat, lon } = value as Record<string, unknown>;
+  return (
+    typeof lat === 'number' &&
+    typeof lon === 'number' &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180
+  );
 }
 
 export function isTripDirection(value: unknown): value is TripDirection {
