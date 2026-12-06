@@ -371,17 +371,16 @@ describe('<App /> mountain-ready UX', () => {
     expect(saved.chainCheckpoints[0].locationName).toBe('Donner Summit');
   });
 
-  it('shows the best-route card and Waze links, with the SR-88 Waze warning', async () => {
+  it('shows the pass overview and Waze links, with the SR-88 Waze warning', async () => {
     vi.stubGlobal('fetch', createMockFetch());
     render(<App />);
     await waitFor(() => {
       expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('LIVE');
     });
 
-    // Only I-80 has data in the mock feed, so it is the recommendation
-    expect(screen.getByTestId('best-route-card')).toHaveTextContent(
-      /Easiest pass right now.*Donner Summit/,
-    );
+    // Only I-80 has data in the mock feed; nothing is ranked before a resort is picked
+    expect(screen.getByTestId('pass-overview-i80')).toHaveTextContent('GO');
+    expect(screen.getByTestId('pass-overview-card')).not.toHaveTextContent(/Easiest/);
     expect(screen.getByTestId('waze-link-i80')).toHaveAttribute(
       'href',
       expect.stringContaining('https://www.waze.com/ul?ll=39.328%2C-120.1833'),
@@ -406,7 +405,7 @@ describe('<App /> resort picker', () => {
     await waitFor(() => {
       expect(screen.getByTestId('feed-health-pill')).toHaveTextContent('LIVE');
     });
-    expect(screen.getByTestId('best-route-card')).toBeInTheDocument();
+    expect(screen.getByTestId('pass-overview-card')).toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('resort-picker'), {
       target: { value: 'northstar' },
@@ -420,10 +419,10 @@ describe('<App /> resort picker', () => {
       expect.stringContaining('northstarcalifornia.com'),
     );
     expect(window.localStorage.getItem('r2t_resort_v1')).toBe('"northstar"');
-    expect(screen.queryByTestId('best-route-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('pass-overview-card')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText('Clear resort and compare all passes'));
-    expect(screen.getByTestId('best-route-card')).toBeInTheDocument();
+    expect(screen.getByTestId('pass-overview-card')).toBeInTheDocument();
     expect(window.localStorage.getItem('r2t_resort_v1')).toBe('null');
   });
 
