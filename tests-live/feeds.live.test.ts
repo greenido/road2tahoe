@@ -4,6 +4,7 @@ import {
   fetchAllCaltransFeeds,
   getFeedRecordedAt,
   normalizeChainControls,
+  parseChainStatusLevel,
 } from '../src/lib/caltrans';
 import { fetchAllNwsData } from '../src/lib/nws';
 import { fetchPassOutlooks } from '../src/lib/outlook';
@@ -13,7 +14,6 @@ import { PASS_ELEVATION_BENCHMARKS } from '../src/data/corridors';
  * Contract checks against the live feeds. They catch Caltrans or NWS changing
  * a URL, a field name or a status code before drivers see a wrong verdict.
  */
-const KNOWN_STATUS_CODES = new Set(['R-0', 'R-1', 'R-2', 'R-3', 'ROAD CLOSED']);
 const MAX_RECORD_AGE_MS = 3 * 60 * 60 * 1000;
 
 async function getFeed(url: string): Promise<Array<Record<string, any>>> {
@@ -37,9 +37,9 @@ describe('Caltrans CWWP2 chain controls (live)', () => {
       expect(cc?.location?.route, JSON.stringify(cc?.index)).toBeTypeOf('string');
       expect(Number(cc.location.latitude)).not.toBeNaN();
       if (cc.inService === 'true') {
-        expect(KNOWN_STATUS_CODES, `unknown status "${cc.statusData?.status}"`).toContain(
-          String(cc.statusData?.status).trim().toUpperCase(),
-        );
+        // Code only, no description: a code the app can't read must fail here.
+        const status = String(cc.statusData?.status ?? '');
+        expect(parseChainStatusLevel(status, ''), `unknown status "${status}"`).not.toBe('UNKNOWN');
       }
     }
 

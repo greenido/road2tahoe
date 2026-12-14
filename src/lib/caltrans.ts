@@ -103,9 +103,9 @@ function levelFromDescription(desc: string): ChainControlLevel | null {
 }
 
 /**
- * Trusts the Caltrans status code first (live feeds send "R-0".."R-3" and
- * "ROAD CLOSED"). The description can only raise the level, never lower it, and
- * only whole-road closure wording counts. An unrecognized code with no usable
+ * Trusts the Caltrans status code first (live feeds send "R-0".."R-3",
+ * "ROAD CLOSED" and "RC"). The description can only raise the level, never
+ * lower it, and only whole-road closure wording counts. An unrecognized code with no usable
  * description is UNKNOWN, not clear.
  */
 export function parseChainStatusLevel(
