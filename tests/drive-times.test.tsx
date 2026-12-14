@@ -193,13 +193,21 @@ describe('<App /> first visit and departure time', () => {
 
     const input = screen.getByLabelText('Departure date and time');
     // A Friday 4 PM Pacific a week or more out, typed as the device's own
-    // wall time (CI runs this in UTC and Asia/Tokyo too).
+    // wall time (CI runs this in UTC and Asia/Tokyo too). Holiday Fridays
+    // (Christmas week, MLK and Presidents' Day weekends) carry a holiday label
+    // instead, so skip to the next ordinary one.
     let day = Date.now() + 8 * 24 * 3600 * 1000;
     const pacific = (ms: number, opts: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', ...opts }).format(ms);
-    while (pacific(day, { weekday: 'short' }) !== 'Fri') day += 24 * 3600 * 1000;
-    const fridayFourPm = parsePacificTimestamp(pacific(day, { year: 'numeric', month: '2-digit', day: '2-digit' }), '16:00')!;
-    const d = fridayFourPm;
+    const fourPmPacific = (ms: number) =>
+      parsePacificTimestamp(pacific(ms, { year: 'numeric', month: '2-digit', day: '2-digit' }), '16:00')!;
+    while (
+      pacific(day, { weekday: 'short' }) !== 'Fri' ||
+      typicalTraffic(fourPmPacific(day).getTime(), 'to_tahoe').label !== 'Fri afternoon getaway traffic'
+    ) {
+      day += 24 * 3600 * 1000;
+    }
+    const d = fourPmPacific(day);
     const pad = (n: number) => String(n).padStart(2, '0');
     fireEvent.change(input, {
       target: {
