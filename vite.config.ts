@@ -17,9 +17,8 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     css: false,
     // Node 25+ ships its own localStorage global, which is undefined without
-    // --localstorage-file and hides jsdom's. Turn it off so tests use jsdom's.
-    poolOptions: {
-      forks: { execArgv: ['--no-experimental-webstorage'] },
-    },
+    // --localstorage-file and hides jsdom's (still true in vitest 4). Turn it
+    // off so tests use jsdom's.
+    execArgv: ['--no-experimental-webstorage'],
   },
 });
