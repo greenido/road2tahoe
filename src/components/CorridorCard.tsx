@@ -53,6 +53,7 @@ export function CorridorCard({
     statusSummary,
     activeCheckpoints,
     verdict,
+    plan,
     travel,
     weather,
     cmsSigns,
@@ -123,7 +124,10 @@ export function CorridorCard({
             </div>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <ChainBadge level={chainLevel} />
+            <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-slate-400">
+              {plan && 'Now'}
+              <ChainBadge level={chainLevel} />
+            </span>
             {oppositeChainLevel && oppositeChainLevel !== chainLevel && (
               <span
                 data-testid={`opposite-direction-${config.id}`}
@@ -261,7 +265,7 @@ export function CorridorCard({
           <div className="rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 font-mono">
             <div className="flex items-center justify-between text-[0.625rem] text-slate-400 font-sans mb-1">
               <span className="font-semibold text-amber-300/90">
-                CMS Sign • {cmsSigns[0].locationName} ({cmsSigns[0].direction})
+                {plan ? 'CMS Sign now' : 'CMS Sign'} • {cmsSigns[0].locationName} ({cmsSigns[0].direction})
               </span>
               <span>{cmsSigns[0].elevationFt.toLocaleString()} ft</span>
             </div>

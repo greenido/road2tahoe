@@ -9,12 +9,14 @@ import {
 import { CameraModal } from './components/CameraModal';
 import { CamsTab } from './components/CamsTab';
 import { FeedStatusBanner } from './components/FeedStatusBanner';
+import { MapErrorBoundary } from './components/MapErrorBoundary';
 import { MobileNavBar } from './components/MobileNavBar';
 import { OriginPrompt } from './components/OriginPrompt';
 import { PrepTab } from './components/PrepTab';
 import { RoutesTab } from './components/RoutesTab';
 import { SimulatorBanner } from './components/SimulatorBanner';
 import { StickyHeader } from './components/StickyHeader';
+import { VehiclePrompt } from './components/VehiclePrompt';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useTahoeConditions } from './hooks/useTahoeConditions';
 import {
@@ -44,10 +46,12 @@ import type {
 } from './types/tahoe';
 
 // Leaflet is most of the bundle: load it only when the Map tab is opened, so
-// the app starts fast on one bar of signal.
-const MapTab = lazy(() =>
-  import('./components/MapTab').then((m) => ({ default: m.MapTab })),
-);
+// the app starts fast on one bar of signal. A failed lazy() stays failed, so
+// trying again needs a new one.
+const loadMapTab = () =>
+  lazy(() =>
+    import('./components/MapTab').then((m) => ({ default: m.MapTab })),
+  );
 
 const ORIGIN_KEY = 'r2t_origin_v1';
 
@@ -59,13 +63,9 @@ function hasSavedOrigin(): boolean {
   }
 }
 
-const DEFAULT_VEHICLE: VehicleProfile = {
-  drivetrain: 'awd_snow',
-  carryingChains: true,
-};
-
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('routes');
+  const [MapTab, setMapTab] = useState(loadMapTab);
   const [originId, setOriginId] = useLocalStorage<OriginId>(
     ORIGIN_KEY,
     'los_altos',
@@ -80,9 +80,10 @@ export function App() {
   );
   /** Planned departure (ms); null = leaving now. Not saved: it's per trip. */
   const [departAt, setDepartAt] = useState<number | null>(null);
-  const [vehicle, setVehicle] = useLocalStorage<VehicleProfile>(
+  // null until the driver tells us: a guessed car can turn "chains" into "go".
+  const [vehicle, setVehicle] = useLocalStorage<VehicleProfile | null>(
     'r2t_vehicle_v1',
-    DEFAULT_VEHICLE,
+    null,
     isVehicleProfile,
   );
   const [tripDirection, setTripDirection] = useLocalStorage<TripDirection>(
@@ -177,16 +178,19 @@ export function App() {
 
   const handleDrivetrainChange = useCallback(
     (drivetrain: VehicleDrivetrain) => {
-      setVehicle((prev) => ({ ...prev, drivetrain }));
+      // Chains not answered yet: assume none, the cautious side.
+      setVehicle((prev) => ({
+        carryingChains: prev?.carryingChains ?? false,
+        drivetrain,
+      }));
     },
     [setVehicle],
   );
 
   const handleToggleChains = useCallback(() => {
-    setVehicle((prev) => ({
-      ...prev,
-      carryingChains: !prev.carryingChains,
-    }));
+    setVehicle((prev) =>
+      prev ? { ...prev, carryingChains: !prev.carryingChains } : prev,
+    );
   }, [setVehicle]);
 
   const {
@@ -285,9 +289,10 @@ export function App() {
       />
 
       <main className="mx-auto max-w-7xl px-3 py-3.5 sm:px-4 sm:py-5">
-        {activeTab === 'routes' && !originChosen && (
-          <div className="mb-3.5">
-            <OriginPrompt onChoose={handleOriginChange} />
+        {activeTab === 'routes' && (!vehicle || !originChosen) && (
+          <div className="mb-3.5 space-y-3.5">
+            {!vehicle && <VehiclePrompt onChoose={setVehicle} />}
+            {!originChosen && <OriginPrompt onChoose={handleOriginChange} />}
           </div>
         )}
 
@@ -325,28 +330,30 @@ export function App() {
         )}
 
         {activeTab === 'map' && (
-          <Suspense
-            fallback={
-              <div
-                data-testid="map-loading"
-                className="h-80 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60"
+          <MapErrorBoundary onRetry={() => setMapTab(loadMapTab)}>
+            <Suspense
+              fallback={
+                <div
+                  data-testid="map-loading"
+                  className="h-80 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60"
+                />
+              }
+            >
+              <MapTab
+                corridors={corridors}
+                cameras={allCameras}
+                passLevelsByPassId={passLevelsByPassId}
+                passWeatherByPassId={passWeatherByPassId}
+                resortStatuses={resortStatuses}
+                selectedResortId={selectedResortId}
+                onSelectResort={handleSelectResort}
+                focusedCorridorId={focusedMapCorridor}
+                onFocusCorridor={setFocusedMapCorridor}
+                cameraRefreshBucket={cameraRefreshBucket}
+                onZoomCamera={setZoomedCamera}
               />
-            }
-          >
-            <MapTab
-              corridors={corridors}
-              cameras={allCameras}
-              passLevelsByPassId={passLevelsByPassId}
-              passWeatherByPassId={passWeatherByPassId}
-              resortStatuses={resortStatuses}
-              selectedResortId={selectedResortId}
-              onSelectResort={handleSelectResort}
-              focusedCorridorId={focusedMapCorridor}
-              onFocusCorridor={setFocusedMapCorridor}
-              cameraRefreshBucket={cameraRefreshBucket}
-              onZoomCamera={setZoomedCamera}
-            />
-          </Suspense>
+            </Suspense>
+          </MapErrorBoundary>
         )}
 
         {activeTab === 'prep' && (

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Car, Clock, ExternalLink, MapPin, Navigation, Share2, X } from 'lucide-react';
 import { buildShareUrl, shareTrip } from '../lib/share';
+import { planDelay } from '../lib/plan';
 import { ChainBadge, VerdictBadge } from './Badges';
 import type { ResortRouteStatus, ResortStatus } from '../types/tahoe';
 
@@ -22,7 +23,8 @@ function RouteBlock({
   goingHome: boolean;
   homeLabel: string;
 }) {
-  const { corridor } = route;
+  const { corridor, plan } = route;
+  const snowMinutes = plan ? planDelay(plan).minutes : 0;
   const id = `${corridor.config.id}-${featured ? 'main' : 'other'}`;
   return (
     <div
@@ -35,7 +37,10 @@ function RouteBlock({
         <span className="text-[0.6875rem] font-extrabold uppercase tracking-wider text-slate-400">
           {label}
         </span>
-        <ChainBadge level={route.chainLevel} size="sm" />
+        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-slate-400">
+          {plan && 'Now'}
+          <ChainBadge level={route.chainLevel} size="sm" />
+        </span>
       </div>
       <p className="text-sm font-bold text-white">
         <span className="mr-1.5 rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-black text-sky-300 border border-sky-400/30">
@@ -47,6 +52,7 @@ function RouteBlock({
         <VerdictBadge code={route.verdict.code} tone={route.verdict.tone} />
         <span className="text-[0.8125rem] text-slate-100">{route.verdict.headline}</span>
       </div>
+      {plan && <p className="text-xs text-slate-300">{route.verdict.detail}</p>}
       <p className="flex items-center gap-1.5 text-[0.8125rem] text-slate-300">
         <Clock className={featured ? 'h-5 w-5 text-sky-400' : 'h-4 w-4 text-sky-400'} />
         <strong
@@ -59,10 +65,13 @@ function RouteBlock({
           · {route.miles} mi {goingHome ? `to ${homeLabel}` : 'to the lot'}
         </span>
       </p>
-      {(corridor.travel.trafficLabel || corridor.travel.signDelay) && (
+      {(snowMinutes > 0 ||
+        corridor.travel.trafficLabel ||
+        corridor.travel.signDelay) && (
         <p className="text-xs text-amber-200/90">
           Includes{' '}
           {[
+            snowMinutes > 0 ? `+${snowMinutes}m for likely snow` : null,
             corridor.travel.signDelay
               ? `+${corridor.travel.signDelay.minutes}m for “${corridor.travel.signDelay.text}”`
               : null,
@@ -83,7 +92,10 @@ function RouteBlock({
               className="flex items-center justify-between gap-2 text-xs text-slate-300"
             >
               <span>Last stretch: {stretch.label}</span>
-              <ChainBadge level={stretch.level} size="sm" />
+              <span className="flex shrink-0 items-center gap-1.5">
+                {plan && 'Now'}
+                <ChainBadge level={stretch.level} size="sm" />
+              </span>
             </li>
           ))}
         </ul>

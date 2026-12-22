@@ -4,6 +4,8 @@ import {
   pickSummitCamera,
   type CaltransFeedKey,
 } from './caltrans';
+import { mainPassFor, type PassOutlook } from './outlook';
+import { minutesToSummit, planDelay, plannedVerdict, planTrip } from './plan';
 import { buildNavigationUrls, computeTravelEstimate } from './routing';
 import { getSimulatedWorldState } from './simulator';
 import { signDelayFor } from './traffic';
@@ -150,7 +152,7 @@ export interface SynthesizeInput {
   simulatorMode: SimulatorMode;
   originId: OriginId;
   gpsCoords: Coordinates | null;
-  vehicle: VehicleProfile;
+  vehicle: VehicleProfile | null;
   chainCheckpoints: NormalizedChainCheckpoint[];
   cameras: NormalizedCamera[];
   cmsSigns: NormalizedCmsSign[];
@@ -164,6 +166,15 @@ export interface SynthesizeInput {
   dataAgeMinutes?: number | null;
   /** Departure time (ms) for typical-traffic estimates; omit for free flow. */
   departAt?: number;
+  /**
+   * Set when the trip starts later: judge it by the snow forecast at the
+   * crossing instead of current controls and signs. Ignored by the simulator.
+   */
+  planned?: {
+    departAt: number;
+    now: number;
+    outlookByPassId: Record<string, PassOutlook>;
+  } | null;
 }
 
 export interface SynthesizedDashboard {
@@ -274,8 +285,32 @@ export function synthesizeDashboard(
       statusSummary = `Open pavement — no Caltrans chain controls (${road.checkpoints.length} checkpoints clear)`;
     }
 
-    const verdict =
-      isStale && ageMinutes !== null
+    const pass = mainPassFor(config.id);
+    const plan =
+      !sim && input.planned && pass
+        ? planTrip({
+            outlook: input.planned.outlookByPassId[pass.id],
+            pass,
+            now: input.planned.now,
+            departAt: input.planned.departAt,
+            minutesToPass: minutesToSummit(
+              tripDirection,
+              computeTravelEstimate(
+                config,
+                input.originId,
+                input.gpsCoords,
+                'R-0',
+                [],
+                tripDirection,
+                { departAt: input.planned.departAt },
+              ),
+            ),
+          })
+        : null;
+
+    const verdict = plan
+      ? plannedVerdict(plan, chainLevel, input.vehicle)
+      : isStale && ageMinutes !== null
         ? staleVerdict(chainLevel, ageMinutes)
         : evaluateVehicleVerdict(chainLevel, input.vehicle);
     const corridorCms = sim
@@ -284,8 +319,8 @@ export function synthesizeDashboard(
           ...input.cmsSigns.filter((s) => s.corridorId === config.id).slice(0, 1),
         ]
       : input.cmsSigns.filter((s) => s.corridorId === config.id);
-    // Old signs are no evidence of a hold now.
-    const signDelay = isStale
+    // Old signs are no evidence of a hold now, nor today's of one later.
+    const signDelay = isStale || plan
       ? null
       : signDelayFor(
           corridorCms,
@@ -296,10 +331,14 @@ export function synthesizeDashboard(
       config,
       input.originId,
       input.gpsCoords,
-      chainLevel,
-      corridorClosures,
+      plan ? 'R-0' : chainLevel,
+      plan ? [] : corridorClosures,
       tripDirection,
-      { departAt: input.departAt, signDelay },
+      {
+        departAt: plan ? plan.departAt : input.departAt,
+        signDelay,
+        roadDelay: plan ? planDelay(plan) : undefined,
+      },
     );
     const weather =
       effectiveWeatherByPassId[passId] ?? makeFallbackWeather(passId);
@@ -359,6 +398,7 @@ export function synthesizeDashboard(
       statusSummary,
       activeCheckpoints,
       verdict,
+      plan,
       travel,
       weather,
       cmsSigns: corridorCms,

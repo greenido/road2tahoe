@@ -5,6 +5,7 @@ import { PASS_ELEVATION_BENCHMARKS } from '../src/data/corridors';
 import {
   departureAdvice,
   normalizeGridpointOutlook,
+  OUTLOOK_BLOCKS,
   parseIsoDurationMs,
   snowRisk,
   type OutlookBlock,
@@ -77,7 +78,7 @@ describe('NWS gridpoint outlook', () => {
       },
     };
     const o = normalizeGridpointOutlook('donner', raw, NOW + 20 * 60000)!;
-    expect(o.blocks).toHaveLength(16);
+    expect(o.blocks).toHaveLength(OUTLOOK_BLOCKS);
     expect(o.blocks[0]).toMatchObject({
       start: '2026-12-04T18:00:00.000Z',
       snowLevelFt: 10000,
@@ -141,6 +142,27 @@ describe('When to leave advice', () => {
     const windy = advise(outlook({ 4: { gustMph: 65 } }));
     expect(windy.tone).toBe('caution');
     expect(windy.detail).toMatch(/Gusts to 65 mph from Fri 10 PM/);
+  });
+
+  it('sees a storm days ahead, but keeps light snow days ahead out of the headline', () => {
+    const week = (over: Record<number, Partial<OutlookBlock>>): PassOutlook => ({
+      ...outlook(),
+      blocks: Array.from({ length: OUTLOOK_BLOCKS }, (_, i) => block(i * 3, over[i])),
+    });
+    // Block 34 = Fri 10 AM + 102 h = Tue 4 PM
+    expect(advise(week({ 34: { snowfallIn: 2 } })).headline).toBe(
+      'Snow likely at Donner Summit from Tue 4 PM',
+    );
+    const light = advise(week({ 34: { snowfallIn: 0.2 } }));
+    expect(light.tone).toBe('ok');
+    expect(light.headline).toBe('No snow expected at Donner Summit for 48 h');
+    expect(light.detail).toMatch(/Light snow possible from Tue 4 PM/);
+  });
+
+  it('never counts hours without snow data as snow-free', () => {
+    const o = outlook();
+    o.blocks = o.blocks.map((b, i) => (i < 4 ? b : { ...b, snowfallIn: null, snowLevelFt: null }));
+    expect(advise(o).headline).toBe('No snow expected at Donner Summit for 12 h');
   });
 
   it('never advises from a missing or old forecast', () => {

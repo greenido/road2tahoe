@@ -99,6 +99,8 @@ export function computeTravelEstimate(
     departAt?: number;
     /** Delay reported on Caltrans signs for this direction. */
     signDelay?: SignDelay | null;
+    /** Replaces the delay for current chain controls (a later trip's forecast). */
+    roadDelay?: { minutes: number; reason: string };
   } = {},
 ): TravelEstimate {
   let miles: number;
@@ -120,7 +122,7 @@ export function computeTravelEstimate(
     originLabel = preset.shortLabel;
   }
 
-  const chainDelay = getChainDelayMinutes(chainLevel);
+  const chainDelay = options.roadDelay ?? getChainDelayMinutes(chainLevel);
   const mainlineLaneWorkCount = closures.filter(
     (c) =>
       !c.isFullMainlineClosure &&

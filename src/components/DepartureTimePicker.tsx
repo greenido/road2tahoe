@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react';
+import { isPlannedTrip } from '../lib/plan';
 
 interface DepartureTimePickerProps {
   /** null = leaving now. */
@@ -14,7 +15,7 @@ function toLocalInput(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Pick when you're leaving; drive times add typical traffic for that time. */
+/** Pick when you're leaving; the forecast and typical traffic for then apply. */
 export function DepartureTimePicker({
   value,
   onChange,
@@ -54,8 +55,9 @@ export function DepartureTimePicker({
       </div>
       {later && (
         <p className="text-xs text-slate-400">
-          Times add typical traffic for then. Chain controls are as of now — see
-          When to leave for the snow forecast.
+          {isPlannedTrip(value, now)
+            ? 'Verdicts and times use the snow forecast and typical traffic for then. Chain levels and signs are as of now.'
+            : 'Leaving within the hour, so current chain controls apply.'}
         </p>
       )}
     </div>

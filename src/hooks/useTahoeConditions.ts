@@ -11,6 +11,7 @@ import {
   OUTLOOK_REFRESH_MS,
   type PassOutlook,
 } from '../lib/outlook';
+import { isPlannedTrip } from '../lib/plan';
 import { loadSnapshot, saveSnapshot } from '../lib/snapshot';
 import {
   STALE_AFTER_MINUTES,
@@ -41,7 +42,7 @@ const ALL_CALTRANS_FEEDS = Object.keys(CALTRANS_ENDPOINTS) as CaltransFeedKey[];
 export interface UseTahoeConditionsArgs {
   originId: OriginId;
   gpsCoords: Coordinates | null;
-  vehicle: VehicleProfile;
+  vehicle: VehicleProfile | null;
   simulatorMode: SimulatorMode;
   tripDirection?: TripDirection;
   /** Planned departure (ms); null or omitted = now. */
@@ -306,6 +307,9 @@ export function useTahoeConditions({
         failedFeeds: lastSyncedAt ? failedFeeds : ALL_CALTRANS_FEEDS,
         dataAgeMinutes,
         departAt: departAt ?? now,
+        planned: isPlannedTrip(departAt, now)
+          ? { departAt, now, outlookByPassId }
+          : null,
       }),
     [
       departAt,
@@ -324,6 +328,7 @@ export function useTahoeConditions({
       closures,
       weatherByPassId,
       liveAlerts,
+      outlookByPassId,
     ],
   );
 

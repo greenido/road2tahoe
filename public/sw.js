@@ -16,6 +16,29 @@ const SHELL = [
   './icons/icon-192.png',
 ];
 
+/**
+ * Caches the hashed bundles an index.html points at, plus the chunks they load
+ * on demand (the Map tab). Hashed files never change, so cached ones are kept.
+ */
+async function cacheBundles(cache, html) {
+  const missing = async (paths) => {
+    const cached = await Promise.all(paths.map((path) => cache.match(path, MATCH)));
+    return paths.filter((_, i) => !cached[i]);
+  };
+  const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  await cache.addAll(await missing(assets));
+  // Best effort, so the map also works offline. A miss here must not fail the rest.
+  const chunks = new Set();
+  for (const asset of assets.filter((a) => a.endsWith('.js'))) {
+    const res = await cache.match(asset, MATCH);
+    const code = res ? await res.text() : '';
+    for (const m of code.matchAll(/["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g)) {
+      chunks.add(`./assets/${m[1]}`);
+    }
+  }
+  await Promise.all((await missing([...chunks])).map((c) => cache.add(c).catch(() => {})));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -23,23 +46,7 @@ self.addEventListener('install', (event) => {
       await cache.addAll(SHELL);
       // Pre-cache the hashed bundles index.html points at.
       const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
-      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map(
-        (m) => m[1],
-      );
-      await cache.addAll(assets);
-      // Chunks the bundles load on demand (the Map tab): best effort, so the
-      // map also works offline. A miss here must not fail the install.
-      const chunks = new Set();
-      for (const asset of assets.filter((a) => a.endsWith('.js'))) {
-        const res = await cache.match(asset, MATCH);
-        const code = res ? await res.text() : '';
-        for (const m of code.matchAll(/["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g)) {
-          chunks.add(`./assets/${m[1]}`);
-        }
-      }
-      await Promise.all(
-        [...chunks].filter((c) => !assets.includes(c)).map((c) => cache.add(c).catch(() => {})),
-      );
+      await cacheBundles(cache, html);
       await self.skipWaiting();
     })(),
   );
@@ -71,8 +78,17 @@ self.addEventListener('fetch', (event) => {
           const response = await fetch(request);
           // Never let an error page (e.g. a 404 mid-deploy) replace the offline shell.
           if (response.ok) {
-            const cache = await caches.open(CACHE);
-            await cache.put('./index.html', response.clone());
+            const copy = response.clone();
+            // This file doesn't change with a deploy, so install won't run again:
+            // save the new bundles here. The page goes in last, so the offline
+            // copy never points at bundles we don't have.
+            event.waitUntil(
+              (async () => {
+                const cache = await caches.open(CACHE);
+                await cacheBundles(cache, await copy.clone().text());
+                await cache.put('./index.html', copy);
+              })().catch(() => {}),
+            );
           }
           return response;
         } catch {
