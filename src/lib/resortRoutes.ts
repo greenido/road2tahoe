@@ -1,5 +1,6 @@
 import { RESORTS } from '../data/resorts';
 import { maxChainLevel } from './caltrans';
+import { planDelay, plannedVerdict, worstPlan } from './plan';
 import {
   buildDirectionsUrls,
   formatDurationMinutes,
@@ -24,7 +25,7 @@ import type {
 
 export interface ResortContext {
   corridors: CorridorStatus[];
-  vehicle: VehicleProfile;
+  vehicle: VehicleProfile | null;
   originId: OriginId;
   gpsCoords: Coordinates | null;
   tripDirection: TripDirection;
@@ -85,9 +86,21 @@ export function evaluateResortRoute(
   const chainLevel: ChainControlLevel =
     worst === 'R-0' && levels.includes('UNKNOWN') ? 'UNKNOWN' : worst;
 
+  // A later trip: the riskiest forecast of every pass on the way. Connectors
+  // without their own (SR-267, SR-89 N) share the storms of the pass before them.
+  const plan = corridor.plan
+    ? worstPlan([
+        corridor.plan,
+        ...route.lastMileRoads.flatMap(
+          (road) => ctx.corridors.find((c) => c.config.id === road)?.plan ?? [],
+        ),
+      ])
+    : null;
+
   // Stale data: keep the corridor's "data is N min old" verdict.
-  const verdict =
-    corridor.verdict.tone === 'unknown' && corridor.chainLevel !== 'UNKNOWN'
+  const verdict = plan
+    ? plannedVerdict(plan, chainLevel, ctx.vehicle)
+    : corridor.verdict.tone === 'unknown' && corridor.chainLevel !== 'UNKNOWN'
       ? corridor.verdict
       : evaluateVehicleVerdict(chainLevel, ctx.vehicle);
 
@@ -95,8 +108,10 @@ export function evaluateResortRoute(
     15,
     corridor.travel.totalMinutes +
       route.extraMinutes +
-      getChainDelayMinutes(chainLevel).minutes -
-      getChainDelayMinutes(corridor.chainLevel).minutes,
+      (plan && corridor.plan
+        ? planDelay(plan).minutes - planDelay(corridor.plan).minutes
+        : getChainDelayMinutes(chainLevel).minutes -
+          getChainDelayMinutes(corridor.chainLevel).minutes),
   );
 
   return {
@@ -105,6 +120,7 @@ export function evaluateResortRoute(
     chainLevel,
     lastMile,
     verdict,
+    plan,
     miles: Math.max(1, corridor.travel.miles + route.extraMiles),
     totalMinutes,
     formattedDuration: formatDurationMinutes(totalMinutes),
@@ -125,9 +141,13 @@ export function evaluateResort(resort: Resort, ctx: ResortContext): ResortStatus
     : null;
 
   // Suggest the alternate only when it is clearly better for this car: a
-  // better verdict, not just a few minutes faster. Never suggest NO DATA.
+  // better verdict, not just a few minutes faster. Never suggest NO DATA. Without
+  // a car, or on a forecast alone, only a clear win or a closure is enough.
+  const planned = primary.corridor.plan !== null;
   const altIsBetter =
     alternate !== null &&
+    primary.verdict.code !== 'PICK CAR' &&
+    (!planned || alternate.verdict.tone === 'ok' || primary.verdict.tone === 'danger') &&
     alternate.verdict.tone !== 'unknown' &&
     TONE_RANK[alternate.verdict.tone] < TONE_RANK[primary.verdict.tone];
 
@@ -136,13 +156,19 @@ export function evaluateResort(resort: Resort, ctx: ResortContext): ResortStatus
     primary,
     alternate,
     recommended: altIsBetter ? 'alternate' : 'primary',
-    recommendationReason: altIsBetter
-      ? `${primary.corridor.config.badge} is ${
+    recommendationReason: !altIsBetter
+      ? null
+      : planned
+        ? `${primary.corridor.config.badge}: ${primary.verdict.headline}. ${alternate!.corridor.config.badge}: ${alternate!.verdict.headline}.`
+        : `${primary.corridor.config.badge} is ${
           primary.verdict.tone === 'unknown'
             ? 'missing current data'
             : `${primary.verdict.code} for your car`
-        } — ${alternate!.corridor.config.badge} is ${alternate!.verdict.code}.`
-      : null,
+        } — ${alternate!.corridor.config.badge} is ${
+          alternate!.verdict.code === 'PICK CAR'
+            ? `open (${alternate!.chainLevel})`
+            : alternate!.verdict.code
+        }.`,
   };
 }
 

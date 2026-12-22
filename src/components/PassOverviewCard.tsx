@@ -26,9 +26,11 @@ function focusResortPicker() {
  * comparable and nothing is ranked until the driver says where they're going.
  */
 export function PassOverviewCard({ corridors }: PassOverviewCardProps) {
+  // A later trip past the forecast range is "no forecast", not missing road data.
+  const planned = corridors.some((c) => c.plan !== null);
   const noData =
     corridors.length === 0 ||
-    corridors.every((c) => c.verdict.tone === 'unknown');
+    (!planned && corridors.every((c) => c.verdict.tone === 'unknown'));
 
   return (
     <section
@@ -42,7 +44,7 @@ export function PassOverviewCard({ corridors }: PassOverviewCardProps) {
     >
       <h2 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-300">
         <Mountain className="h-4 w-4" />
-        Pass status for your car
+        {planned ? 'Pass forecast for your trip' : 'Pass status for your car'}
       </h2>
 
       {noData ? (
@@ -79,7 +81,7 @@ export function PassOverviewCard({ corridors }: PassOverviewCardProps) {
                 <span className="text-slate-400">{c.config.passName}</span>
               </span>
               <span className="flex shrink-0 items-center gap-1.5">
-                <ChainBadge level={c.chainLevel} size="sm" />
+                {!planned && <ChainBadge level={c.chainLevel} size="sm" />}
                 <VerdictBadge code={c.verdict.code} tone={c.verdict.tone} />
               </span>
             </button>

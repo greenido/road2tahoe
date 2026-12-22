@@ -3,12 +3,14 @@ import type { PassMetadata } from '../types/tahoe';
 
 /**
  * "When to leave": the NWS raw gridpoint forecast for each summit, cut into
- * 3-hour blocks for the next 48 hours. Unlike the text forecast it carries the
+ * 3-hour blocks for the next 7 days. Unlike the text forecast it carries the
  * snow level, so we can tell when snow reaches the pass itself.
  */
 
 export const OUTLOOK_BLOCK_HOURS = 3;
-export const OUTLOOK_BLOCKS = 16; // 48 hours
+export const OUTLOOK_BLOCKS = 56; // 7 days, about as far as NWS forecasts
+/** Light snow and wind only change today's advice when they're this close (48 h). */
+const NEAR_BLOCKS = 16;
 /** NWS updates gridpoints about hourly; no need to pull ~200 KB per pass more often. */
 export const OUTLOOK_REFRESH_MS = 30 * 60 * 1000;
 /**
@@ -170,9 +172,16 @@ export function formatBlockTime(iso: string | number): string {
   }).format(new Date(iso));
 }
 
-/** Blocks still ahead of us (the one we're in counts). */
+/**
+ * Blocks still ahead of us (the one we're in counts). Blocks NWS has no snow
+ * data for are dropped, so they can never read as "no snow".
+ */
 export function upcomingBlocks(outlook: PassOutlook, now: number): OutlookBlock[] {
-  return outlook.blocks.filter((b) => Date.parse(b.start) + BLOCK_MS > now);
+  return outlook.blocks.filter(
+    (b) =>
+      Date.parse(b.start) + BLOCK_MS > now &&
+      (b.snowfallIn !== null || b.snowLevelFt !== null),
+  );
 }
 
 /**
@@ -210,7 +219,7 @@ export function departureAdvice({
   }
 
   const risks = blocks.map((b) => snowRisk(b, pass.elevationFt));
-  const windy = blocks.find((b) => (b.gustMph ?? 0) >= HIGH_WIND_MPH);
+  const windy = blocks.slice(0, NEAR_BLOCKS).find((b) => (b.gustMph ?? 0) >= HIGH_WIND_MPH);
   const windNote = windy
     ? ` Gusts to ${windy.gustMph} mph from ${formatBlockTime(windy.start)}.`
     : '';
@@ -250,7 +259,7 @@ export function departureAdvice({
   }
 
   const lightIdx = risks.indexOf('possible');
-  if (lightIdx >= 0) {
+  if (lightIdx >= 0 && lightIdx < NEAR_BLOCKS) {
     return {
       tone: 'caution',
       headline: `Light snow possible at ${pass.name} from ${formatBlockTime(blocks[lightIdx].start)}`,
@@ -260,8 +269,12 @@ export function departureAdvice({
 
   return {
     tone: windy ? 'caution' : 'ok',
-    headline: `No snow expected at ${pass.name} for ${blocks.length * OUTLOOK_BLOCK_HOURS} h`,
-    detail: windy ? windNote.trim() : 'Good window to drive.',
+    headline: `No snow expected at ${pass.name} for ${Math.min(blocks.length, NEAR_BLOCKS) * OUTLOOK_BLOCK_HOURS} h`,
+    detail: `${windy ? windNote.trim() : 'Good window to drive.'}${
+      lightIdx >= 0
+        ? ` Light snow possible from ${formatBlockTime(blocks[lightIdx].start)}.`
+        : ''
+    }`,
   };
 }
 

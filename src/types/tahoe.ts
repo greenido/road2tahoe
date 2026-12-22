@@ -30,7 +30,16 @@ export type VerdictCode =
   | 'INSTALL CHAINS'
   | 'TURN BACK'
   | 'ROAD CLOSED'
-  | 'NO DATA';
+  | 'NO DATA'
+  /** Chain controls are up, but the driver hasn't told us their car yet. */
+  | 'PICK CAR'
+  // Later departures: a forecast for the crossing, not current controls.
+  | 'SNOW LIKELY'
+  | 'SNOW POSSIBLE'
+  | 'NO SNOW DUE'
+  | 'CHECK AGAIN'
+  | 'CLOSED NOW'
+  | 'NO FORECAST';
 
 export type VerdictTone = 'ok' | 'caution' | 'warning' | 'danger' | 'unknown';
 
@@ -147,6 +156,8 @@ export interface ResortRouteStatus {
   chainLevel: ChainControlLevel;
   lastMile: LastMileStatus[];
   verdict: VehicleVerdict;
+  /** The riskiest pass on the way, for a later departure; null when leaving now. */
+  plan: TripPlan | null;
   miles: number;
   totalMinutes: number;
   formattedDuration: string;
@@ -304,6 +315,24 @@ export interface SignDelay {
   text: string;
 }
 
+/** Snow risk for a later trip; 'unknown' = no usable forecast for that time. */
+export type TripRisk = 'none' | 'possible' | 'likely' | 'unknown';
+
+/** A later trip over one pass, judged by the forecast for the crossing. */
+export interface TripPlan {
+  departAt: number;
+  /** Estimated time at the pass (ms). */
+  crossAt: number;
+  passName: string;
+  risk: TripRisk;
+  /** Forecast snow in the hours around the crossing. */
+  snowfallIn: number | null;
+  /** Strongest gust around the crossing, when high enough to matter. */
+  gustMph: number | null;
+  /** Leaving by then (ms) crosses ahead of the storm, when still possible. */
+  leaveBy: number | null;
+}
+
 export interface TravelEstimate {
   miles: number;
   baseMinutes: number;
@@ -329,6 +358,8 @@ export interface CorridorStatus {
   statusSummary: string;
   activeCheckpoints: NormalizedChainCheckpoint[];
   verdict: VehicleVerdict;
+  /** Set for a later departure; null when leaving now. */
+  plan: TripPlan | null;
   travel: TravelEstimate;
   weather: SummitWeather;
   cmsSigns: NormalizedCmsSign[];

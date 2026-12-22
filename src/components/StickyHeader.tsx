@@ -33,7 +33,8 @@ interface StickyHeaderProps {
   hasHome: boolean;
   gpsStatus: 'idle' | 'locating' | 'ready' | 'error';
   onChangeOrigin: (origin: OriginId | 'set_home') => void;
-  vehicle: VehicleProfile;
+  /** null until the driver has picked a car. */
+  vehicle: VehicleProfile | null;
   onChangeDrivetrain: (drivetrain: VehicleDrivetrain) => void;
   onToggleChains: () => void;
   simulatorMode: SimulatorMode;
@@ -274,12 +275,17 @@ export function StickyHeader({
           <div className="relative flex items-center">
             <select
               aria-label="Vehicle drivetrain and tires"
-              value={vehicle.drivetrain}
+              value={vehicle?.drivetrain ?? ''}
               onChange={(e) =>
                 onChangeDrivetrain(e.target.value as VehicleDrivetrain)
               }
               className="h-11 w-full appearance-none rounded-lg border border-slate-800 bg-slate-900 px-2.5 text-[0.8125rem] font-medium text-slate-100 focus:border-sky-400 focus:outline-none"
             >
+              {!vehicle && (
+                <option value="" disabled>
+                  Your car?
+                </option>
+              )}
               {VEHICLE_DRIVETRAIN_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
                   {opt.label}
@@ -291,16 +297,23 @@ export function StickyHeader({
           <button
             type="button"
             onClick={onToggleChains}
-            aria-pressed={vehicle.carryingChains}
-            title="Toggle whether you are carrying tire chains or cables in your trunk"
-            className={`col-span-2 @min-[21rem]:col-span-1 inline-flex h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-[0.8125rem] font-bold whitespace-nowrap transition ${
-              vehicle.carryingChains
+            disabled={!vehicle}
+            aria-pressed={vehicle?.carryingChains ?? false}
+            title={
+              vehicle
+                ? 'Toggle whether you are carrying tire chains or cables in your trunk'
+                : 'Pick your car first'
+            }
+            className={`col-span-2 @min-[21rem]:col-span-1 inline-flex h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-[0.8125rem] font-bold whitespace-nowrap transition disabled:opacity-60 ${
+              vehicle?.carryingChains
                 ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
                 : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-slate-200'
             }`}
           >
             <Link2 className="h-4 w-4" />
-            <span>{vehicle.carryingChains ? 'Chains ✓' : 'No Chains'}</span>
+            <span>
+              {!vehicle ? 'Chains?' : vehicle.carryingChains ? 'Chains ✓' : 'No Chains'}
+            </span>
           </button>
         </div>
       </div>

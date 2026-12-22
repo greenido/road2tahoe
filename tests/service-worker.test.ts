@@ -195,6 +195,37 @@ describe('Opening the app (navigation)', () => {
     expect(await cached!.text()).toBe('<html>new deploy</html>');
   });
 
+  const NEW_HTML = INDEX_HTML.replaceAll('abc123', 'new111');
+
+  it('saves a new deploy with its lazy chunks, so the map works offline after an update', async () => {
+    sw.routes.set(abs('./'), () => new Response(NEW_HTML));
+    sw.routes.set(abs('./assets/index-new111.js'), () => new Response('import("./MapTab-new222.js")'));
+    sw.routes.set(abs('./assets/MapTab-new222.js'), () => new Response('new map'));
+    await sw.request('./', { mode: 'navigate' });
+
+    sw.setOffline(true);
+    const page = await sw.request('./', { mode: 'navigate' });
+    expect(await page.response!.text()).toBe(NEW_HTML);
+    const map = await sw.request('./assets/MapTab-new222.js');
+    expect(await map.response!.text()).toBe('new map');
+  });
+
+  it('keeps the old offline copy when the new bundles could not be saved', async () => {
+    sw.routes.set(abs('./'), () => new Response(NEW_HTML)); // its index-new111.js answers 404
+    const { response } = await sw.request('./', { mode: 'navigate' });
+    expect(await response!.text()).toBe(NEW_HTML);
+
+    sw.setOffline(true);
+    const offline = await sw.request('./', { mode: 'navigate' });
+    expect(await offline.response!.text()).toBe(INDEX_HTML);
+  });
+
+  it('does not download bundles it already has', async () => {
+    sw.network.mockClear();
+    await sw.request('./', { mode: 'navigate' });
+    expect(sw.network).toHaveBeenCalledTimes(1);
+  });
+
   it('falls back to the cached shell with no signal', async () => {
     sw.setOffline(true);
     const { response } = await sw.request('./?tab=prep', { mode: 'navigate' });

@@ -11,6 +11,7 @@ import {
   type PassOutlook,
   type SnowRisk,
 } from '../lib/outlook';
+import { minutesToSummit, tripAdvice } from '../lib/plan';
 import { formatAge } from '../lib/time';
 import type { CorridorStatus, TripDirection } from '../types/tahoe';
 
@@ -22,8 +23,13 @@ interface DeparturePlannerProps {
   now?: number;
 }
 
-/** From the Tahoe side the pass is close; a generous half hour. */
-const HOME_MINUTES_TO_SUMMIT = 30;
+/** Pacific weekday: labels the strip once per day. */
+function weekday(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    weekday: 'short',
+  }).format(new Date(iso));
+}
 
 const TONE_STYLES: Record<OutlookTone, string> = {
   ok: 'text-emerald-300',
@@ -48,7 +54,7 @@ function originPhrase(label: string) {
   return label === 'My GPS Location' ? 'where you are' : label;
 }
 
-/** When to leave: a 48-hour snow strip and plain advice for each pass. */
+/** When to leave: a 7-day snow strip and plain advice for each pass. */
 export function DeparturePlanner({
   corridors,
   outlookByPassId,
@@ -70,7 +76,7 @@ export function DeparturePlanner({
     >
       <h2 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-300">
         <CalendarClock className="h-4 w-4" />
-        When to leave · next 48 h at the summit
+        When to leave · next 7 days at the summit
       </h2>
 
       <ul className="space-y-3">
@@ -78,17 +84,18 @@ export function DeparturePlanner({
           const pass = mainPassFor(c.config.id);
           if (!pass) return null;
           const outlook = outlookByPassId[pass.id];
-          const advice = departureAdvice({
-            outlook,
-            pass,
-            now,
-            minutesToSummit:
-              tripDirection === 'home'
-                ? HOME_MINUTES_TO_SUMMIT
-                : c.travel.baseMinutes + c.travel.trafficMinutes,
-            originLabel:
-              tripDirection === 'home' ? 'Tahoe' : originPhrase(c.travel.originLabel),
-          });
+          const { plan } = c;
+          const originLabel =
+            tripDirection === 'home' ? 'Tahoe' : originPhrase(c.travel.originLabel);
+          const advice = plan
+            ? tripAdvice(plan, originLabel)
+            : departureAdvice({
+                outlook,
+                pass,
+                now,
+                minutesToSummit: minutesToSummit(tripDirection, c.travel),
+                originLabel,
+              });
           const blocks = outlook ? upcomingBlocks(outlook, now) : [];
 
           return (
@@ -113,8 +120,14 @@ export function DeparturePlanner({
                     {blocks.map((b) => {
                       const risk = snowRisk(b, pass.elevationFt);
                       const windy = (b.gustMph ?? 0) >= HIGH_WIND_MPH;
+                      const start = Date.parse(b.start);
+                      const crossing =
+                        plan !== null &&
+                        plan.crossAt >= start &&
+                        plan.crossAt < start + OUTLOOK_BLOCK_HOURS * 3600000;
                       const label = [
                         formatBlockTime(b.start),
+                        crossing ? 'you cross here' : null,
                         RISK_LABEL[risk],
                         b.snowfallIn ? `${b.snowfallIn} in` : null,
                         b.snowLevelFt !== null
@@ -130,7 +143,10 @@ export function DeparturePlanner({
                           title={label}
                           aria-label={label}
                           data-risk={risk}
-                          className={`relative h-5 first:rounded-l last:rounded-r ${RISK_STYLES[risk]}`}
+                          data-crossing={crossing || undefined}
+                          className={`relative h-5 first:rounded-l last:rounded-r ${RISK_STYLES[risk]} ${
+                            crossing ? 'z-10 outline-2 outline-white' : ''
+                          }`}
                         >
                           {windy && (
                             <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-400" />
@@ -145,8 +161,10 @@ export function DeparturePlanner({
                     aria-hidden="true"
                   >
                     {blocks.map((b, i) => (
-                      <span key={b.start} className="whitespace-nowrap">
-                        {i % 4 === 0 ? formatBlockTime(b.start) : ''}
+                      <span key={b.start} className="w-0 whitespace-nowrap">
+                        {i > 0 && weekday(b.start) !== weekday(blocks[i - 1].start)
+                          ? weekday(b.start)
+                          : ''}
                       </span>
                     ))}
                   </div>
@@ -167,6 +185,11 @@ export function DeparturePlanner({
         <span className="flex items-center gap-1">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Gusts {HIGH_WIND_MPH}+ mph
         </span>
+        {corridors.some((c) => c.plan) && (
+          <span className="flex items-center gap-1">
+            <span className="mx-0.5 h-2.5 w-1.5 outline-2 outline-white" /> You cross
+          </span>
+        )}
         {oldest !== null && (
           <span>NWS forecast {formatAge((now - oldest) / 60000)}</span>
         )}

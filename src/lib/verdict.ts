@@ -20,12 +20,11 @@ export const VEHICLE_DRIVETRAIN_OPTIONS: {
   },
 ];
 
+/** `vehicle` is null until the driver has told us what they drive. */
 export function evaluateVehicleVerdict(
   chainLevel: ChainControlLevel,
-  vehicle: VehicleProfile,
+  vehicle: VehicleProfile | null,
 ): VehicleVerdict {
-  const { drivetrain, carryingChains } = vehicle;
-
   if (chainLevel === 'UNKNOWN') {
     return {
       code: 'NO DATA',
@@ -48,17 +47,32 @@ export function evaluateVehicleVerdict(
     };
   }
 
+  // Clear, closed and unknown roads read the same for every car.
   if (chainLevel === 'R-0') {
     return {
       code: 'GO',
       tone: 'ok',
       headline: 'Clear — no chain controls in effect',
-      detail: carryingChains
+      detail: vehicle?.carryingChains
         ? 'No active chain restrictions. Chains on board if Sierra weather shifts.'
         : 'Open pavement reported. Carrying chains is still recommended Nov–May in the Sierra.',
       maxSpeedMph: null,
     };
   }
+
+  // Never guess the car: the wrong guess turns "install chains" into "go".
+  if (!vehicle) {
+    return {
+      code: 'PICK CAR',
+      tone: 'caution',
+      headline: `${chainLevel} chain controls in effect`,
+      detail:
+        'What you need depends on your car, tires and chains. Pick them to see if you can get through.',
+      maxSpeedMph: chainLevel === 'R-3' ? 25 : 30,
+    };
+  }
+
+  const { drivetrain, carryingChains } = vehicle;
 
   if (chainLevel === 'R-1') {
     const hasSnowTiresOrAwd =
