@@ -29,6 +29,9 @@ interface CorridorCardProps {
   status: CorridorStatus;
   /** True when the selected resort's main or backup route uses this pass. */
   highlighted?: boolean;
+  /** On phones a closed card shows only its status; wide screens show it all. */
+  open?: boolean;
+  onToggle?: () => void;
   onSelectResort?: (id: ResortId) => void;
   cameraRefreshBucket: number;
   onZoomCamera: (cam: NormalizedCamera) => void;
@@ -39,6 +42,8 @@ interface CorridorCardProps {
 export function CorridorCard({
   status,
   highlighted = false,
+  open = true,
+  onToggle,
   onSelectResort,
   cameraRefreshBucket,
   onZoomCamera,
@@ -66,6 +71,10 @@ export function CorridorCard({
     wazeUrl,
   } = status;
 
+  // CSS, not unmounting: from `lg` up every card is open whatever `open` says.
+  const whenOpen = open ? '' : 'max-lg:hidden';
+  const bodyId = `corridor-body-${config.id}`;
+
   const topBorderAccent =
     chainLevel === 'R-0'
       ? 'border-t-emerald-500'
@@ -90,12 +99,12 @@ export function CorridorCard({
     <article
       id={`corridor-${config.id}`}
       data-testid={`corridor-card-${config.id}`}
-      className={`flex flex-col rounded-xl border border-t-4 ${topBorderAccent} bg-slate-900/90 shadow-lg overflow-hidden ${
+      className={`relative flex scroll-mt-28 flex-col rounded-xl border border-t-4 ${topBorderAccent} bg-slate-900/90 shadow-lg overflow-hidden ${
         highlighted ? 'border-sky-400/70 ring-2 ring-sky-400/40' : 'border-slate-800'
       }`}
     >
       {/* Card Header: Highway + Pass Elevation + Chain Badge */}
-      <div className="p-3.5 sm:p-4 space-y-3">
+      <div id={bodyId} className="flex flex-col gap-3 p-3.5 sm:p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -109,7 +118,7 @@ export function CorridorCard({
             <p className="mt-0.5 text-xs text-slate-400">
               {config.passName} ({config.summitElevationFt.toLocaleString()} ft)
             </p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className={`mt-1.5 flex flex-wrap gap-1.5 ${whenOpen}`}>
               {resortsForCorridor(config.id).map((resort) => (
                 <button
                   key={resort.id}
@@ -127,6 +136,22 @@ export function CorridorCard({
             <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-slate-400">
               {plan && 'Now'}
               <ChainBadge level={chainLevel} />
+              {onToggle && (
+                <button
+                  type="button"
+                  data-testid={`corridor-toggle-${config.id}`}
+                  onClick={onToggle}
+                  aria-expanded={open}
+                  aria-controls={bodyId}
+                  aria-label={`${config.name} details`}
+                  // Closed, the whole card is the tap target.
+                  className={`-my-2.5 -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-sky-400 lg:hidden ${
+                    open ? '' : "after:absolute after:inset-0 after:content-['']"
+                  }`}
+                >
+                  {open ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+                </button>
+              )}
             </span>
             {oppositeChainLevel && oppositeChainLevel !== chainLevel && (
               <span
@@ -158,18 +183,18 @@ export function CorridorCard({
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-300 leading-snug">
+          <p className={`text-xs text-slate-300 leading-snug ${whenOpen}`}>
             {verdict.detail}
           </p>
           {travel.signDelay && (
             <p
               data-testid={`sign-delay-${config.id}`}
-              className="rounded border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-100"
+              className={`rounded border border-amber-400/50 bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-100 ${whenOpen}`}
             >
               Caltrans sign: “{travel.signDelay.text}” (+{travel.signDelay.minutes}m)
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5 text-xs text-slate-400">
+          <div className={`flex flex-wrap items-center justify-between gap-1 pt-0.5 text-xs text-slate-400 ${whenOpen}`}>
             <span>
               {travel.tripDirection === 'home' ? 'To' : 'From'}{' '}
               <strong className="text-slate-200">{travel.originLabel}</strong>:{' '}
@@ -187,7 +212,7 @@ export function CorridorCard({
         {config.winterWarning && (
           <div
             data-testid={`winter-warning-${config.id}`}
-            className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs ${
+            className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs ${whenOpen} ${
               config.id === 'sr88'
                 ? 'border-amber-400/50 bg-amber-500/15 text-amber-100'
                 : 'border-sky-400/40 bg-sky-500/10 text-sky-100'
@@ -200,7 +225,7 @@ export function CorridorCard({
 
         {/* Sub-Connectors (SR-267 Northstar & SR-89 Palisades/Alpine on I-80 card) */}
         {subConnectors.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${whenOpen}`}>
             {subConnectors.map((sub) => (
               <div
                 key={sub.id}
@@ -227,7 +252,7 @@ export function CorridorCard({
         )}
 
         {/* Summit Weather Strip (NOAA / NWS) */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center">
+        <div className={`grid grid-cols-3 gap-1.5 rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-center ${whenOpen}`}>
           <div className="px-1">
             <div className="flex items-center justify-center gap-1 text-[0.625rem] uppercase tracking-wider text-slate-400">
               <Thermometer className="h-3 w-3 text-sky-400" />
@@ -262,7 +287,7 @@ export function CorridorCard({
 
         {/* Active Overhead Highway Sign (CMS) Preview */}
         {cmsSigns.length > 0 && (
-          <div className="rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 font-mono">
+          <div className={`rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 font-mono ${whenOpen}`}>
             <div className="flex items-center justify-between text-[0.625rem] text-slate-400 font-sans mb-1">
               <span className="font-semibold text-amber-300/90">
                 {plan ? 'CMS Sign now' : 'CMS Sign'} • {cmsSigns[0].locationName} ({cmsSigns[0].direction})
@@ -280,21 +305,24 @@ export function CorridorCard({
 
         {/* Inline Summit Cam Preview */}
         {summitCamera ? (
-          <CameraImage
-            camera={summitCamera}
-            refreshBucket={cameraRefreshBucket}
-            onSelect={onZoomCamera}
-            compact
-            eager={config.id === 'i80' || config.id === 'us50'}
-          />
+          <div className={whenOpen}>
+            <CameraImage
+              camera={summitCamera}
+              refreshBucket={cameraRefreshBucket}
+              onSelect={onZoomCamera}
+              compact
+              // Lazy when closed, so a hidden picture isn't downloaded.
+              eager={open && (config.id === 'i80' || config.id === 'us50')}
+            />
+          </div>
         ) : (
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-xs text-slate-400">
+          <div className={`rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-xs text-slate-400 ${whenOpen}`}>
             Checkpoint status: {statusSummary}
           </div>
         )}
 
         {/* 1-Tap Navigation Buttons + Quick Actions */}
-        <div className="grid grid-cols-3 gap-2 pt-0.5">
+        <div className={`grid grid-cols-3 gap-2 pt-0.5 ${whenOpen}`}>
           <a
             href={googleMapsUrl}
             target="_blank"
@@ -327,7 +355,7 @@ export function CorridorCard({
         {config.googleMapsWaypoints && (
           <p
             data-testid={`waze-note-${config.id}`}
-            className="-mt-1 text-xs leading-snug text-amber-200/90"
+            className={`-mt-1 text-xs leading-snug text-amber-200/90 ${whenOpen}`}
           >
             Waze can't add stops: make sure it routes through Jackson &amp; Pine
             Grove on SR-88, not Mormon Emigrant Trail. Google adds those stops
@@ -336,7 +364,7 @@ export function CorridorCard({
         )}
 
         {/* Footer Action Bar: Expand Details / All Corridor Cams / View on Map */}
-        <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-1 text-[0.8125rem]">
+        <div className={`flex items-center justify-between gap-2 border-t border-slate-800/80 pt-1 text-[0.8125rem] ${whenOpen}`}>
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
@@ -378,7 +406,7 @@ export function CorridorCard({
 
       {/* Expandable Corridor Drawer */}
       {expanded && (
-        <div className="border-t border-slate-800 bg-slate-950/90 px-3.5 py-3 sm:px-4 space-y-3 text-xs">
+        <div className={`border-t border-slate-800 bg-slate-950/90 px-3.5 py-3 sm:px-4 space-y-3 text-xs ${whenOpen}`}>
           <div>
             <h3 className="font-bold text-slate-200 mb-1">
               Caltrans Chain Checkpoints &amp; Snow Zone

@@ -4,12 +4,8 @@ import type { CorridorId, CorridorStatus } from '../types/tahoe';
 
 interface PassOverviewCardProps {
   corridors: CorridorStatus[];
-}
-
-function scrollToCorridor(id: CorridorId) {
-  document
-    .getElementById(`corridor-${id}`)
-    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /** Opens the pass's card below. */
+  onOpenCorridor?: (id: CorridorId) => void;
 }
 
 function focusResortPicker() {
@@ -25,7 +21,10 @@ function focusResortPicker() {
  * different (Truckee, South Lake, Kirkwood…), so drive times are not
  * comparable and nothing is ranked until the driver says where they're going.
  */
-export function PassOverviewCard({ corridors }: PassOverviewCardProps) {
+export function PassOverviewCard({
+  corridors,
+  onOpenCorridor,
+}: PassOverviewCardProps) {
   // A later trip past the forecast range is "no forecast", not missing road data.
   const planned = corridors.some((c) => c.plan !== null);
   const noData =
@@ -76,7 +75,7 @@ export function PassOverviewCard({ corridors }: PassOverviewCardProps) {
             <button
               type="button"
               data-testid={`pass-overview-${c.config.id}`}
-              onClick={() => scrollToCorridor(c.config.id)}
+              onClick={() => onOpenCorridor?.(c.config.id)}
               className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 text-left text-[0.8125rem] hover:border-slate-600"
             >
               <span className="min-w-0 truncate">

@@ -176,6 +176,10 @@ describe('<App /> first visit and departure time', () => {
 
   it('asks where you start on the first visit, then remembers', async () => {
     const { unmount } = render(<App />);
+    // The car comes first, then the start point: one question at a time
+    expect(screen.queryByTestId('origin-prompt')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'AWD / 4WD (Standard Tires)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No chains' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Walnut Creek' }));
     expect(screen.queryByTestId('origin-prompt')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('r2t_origin_v1')).toBe('"walnut_creek"');

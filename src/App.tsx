@@ -290,10 +290,14 @@ export function App() {
       />
 
       <main className="mx-auto max-w-7xl px-3 py-3.5 sm:px-4 sm:py-5">
+        {/* One question at a time, so the answer below stays within reach */}
         {activeTab === 'routes' && (!vehicle || !originChosen) && (
-          <div className="mb-3.5 space-y-3.5">
-            {!vehicle && <VehiclePrompt onChoose={setVehicle} />}
-            {!originChosen && <OriginPrompt onChoose={handleOriginChange} />}
+          <div className="mb-3.5">
+            {!vehicle ? (
+              <VehiclePrompt onChoose={setVehicle} />
+            ) : (
+              <OriginPrompt onChoose={handleOriginChange} />
+            )}
           </div>
         )}
 

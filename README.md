@@ -35,7 +35,7 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
    - **Vehicle & Traction Quick-Picker:** `2WD`, `2WD + M+S Snow Tires`, `AWD/4WD`, `AWD/4WD + M+S Snow Tires` + `Carrying Chains` toggle (`localStorage` persisted). First-time visitors are asked what they drive; until then, roads under chain controls show `PICK CAR` instead of a guess.
    - **Live vs. Simulator Badge + Manual Refresh:** Unmistakable `LIVE` vs `SIM` status pill and real `America/Los_Angeles` (`PST`/`PDT`) sync timestamp.
 2. **Routes Tab (Default):**
-   - Side-by-side & expandable corridor comparison for:
+   - Side-by-side corridor comparison (on phones each pass folds to its status, with the pass on your suggested route open; tap one to open it) for:
      - **I-80 Donner Pass (`7,259 ft`)** + **SR-267 Brockway Summit (`7,199 ft` — Northstar)** & **SR-89 North (`6,246 ft` — Palisades Tahoe / Sugar Bowl / Boreal)**
      - **US-50 Echo Summit (`7,382 ft`)** — Heavenly, Sierra-at-Tahoe, South Lake Tahoe
      - **SR-88 Carson Pass / Spur (`8,574 ft`)** — Kirkwood, with prominent winter GPS trap warning to avoid the unplowed **Mormon Emigrant Trail** (routes safely via Jackson & Pine Grove)
