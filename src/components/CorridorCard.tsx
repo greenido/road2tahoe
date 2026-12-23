@@ -22,6 +22,7 @@ import type {
   CorridorId,
   CorridorStatus,
   NormalizedCamera,
+  NormalizedCmsSign,
   ResortId,
 } from '../types/tahoe';
 
@@ -37,6 +38,33 @@ interface CorridorCardProps {
   onZoomCamera: (cam: NormalizedCamera) => void;
   onOpenCorridorCams: (filter: CameraCorridorFilter) => void;
   onFocusCorridorMap: (corridorId: CorridorId) => void;
+}
+
+const SIGNS_LISTED = 3;
+
+function SignList({ title, signs }: { title: string; signs: NormalizedCmsSign[] }) {
+  if (signs.length === 0) return null;
+  return (
+    <div>
+      <h3 className="font-bold text-slate-200 mb-1">
+        {title} (
+        {signs.length > SIGNS_LISTED ? `${SIGNS_LISTED} of ${signs.length}` : signs.length})
+      </h3>
+      <div className="space-y-1.5">
+        {signs.slice(0, SIGNS_LISTED).map((sign) => (
+          <div
+            key={sign.id}
+            className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-[0.6875rem] text-amber-300"
+          >
+            <span className="font-sans text-slate-400 mr-2">
+              [{sign.locationName} {sign.direction}]
+            </span>
+            {sign.phase1Lines.join(' / ')}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function CorridorCard({
@@ -62,6 +90,7 @@ export function CorridorCard({
     travel,
     weather,
     cmsSigns,
+    oppositeCmsSigns,
     closures,
     cameras,
     summitCamera,
@@ -467,26 +496,8 @@ export function CorridorCard({
             </div>
           )}
 
-          {cmsSigns.length > 1 && (
-            <div>
-              <h3 className="font-bold text-slate-200 mb-1">
-                Additional Overhead Signs ({cmsSigns.length - 1})
-              </h3>
-              <div className="space-y-1.5">
-                {cmsSigns.slice(1, 4).map((sign) => (
-                  <div
-                    key={sign.id}
-                    className="rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-[0.6875rem] text-amber-300"
-                  >
-                    <span className="font-sans text-slate-400 mr-2">
-                      [{sign.locationName} {sign.direction}]
-                    </span>
-                    {sign.phase1Lines.join(' / ')}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SignList title="More signs your way" signs={cmsSigns.slice(1)} />
+          <SignList title="Signs in the other direction" signs={oppositeCmsSigns} />
 
           <div>
             <h3 className="flex items-center gap-1.5 font-bold text-slate-200 mb-1">

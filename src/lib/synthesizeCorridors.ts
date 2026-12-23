@@ -58,6 +58,38 @@ const CHECKPOINT_DIRECTION: Record<
   sr89: null,
 };
 
+/** The road a sign stands on; its direction only makes sense on that road. */
+const SIGN_ROAD: Record<string, CorridorId | SubConnectorId> = {
+  'I-80': 'i80',
+  'US-50': 'us50',
+  'SR-88': 'sr88',
+  'SR-267': 'sr267',
+};
+
+/**
+ * Splits signs into the ones this trip drives towards and the ones only
+ * opposite traffic sees. A sign we can't place (no direction, SR-89, or a
+ * direction that isn't one of its road's two) is kept, after the sure ones.
+ */
+export function splitSignsByDirection(
+  signs: NormalizedCmsSign[],
+  tripDirection: TripDirection,
+): { yours: NormalizedCmsSign[]; opposite: NormalizedCmsSign[] } {
+  const facing: NormalizedCmsSign[] = [];
+  const unsure: NormalizedCmsSign[] = [];
+  const opposite: NormalizedCmsSign[] = [];
+  for (const sign of signs) {
+    const road = SIGN_ROAD[sign.route];
+    const dirs = road ? CHECKPOINT_DIRECTION[road] : null;
+    const is = (wanted: string | undefined) =>
+      wanted?.toLowerCase() === sign.direction.toLowerCase();
+    if (is(dirs?.[tripDirection])) facing.push(sign);
+    else if (is(dirs?.[tripDirection === 'home' ? 'to_tahoe' : 'home'])) opposite.push(sign);
+    else unsure.push(sign);
+  }
+  return { yours: [...facing, ...unsure], opposite };
+}
+
 interface RoadLevel {
   level: ChainControlLevel;
   oppositeLevel: ChainControlLevel | null;
@@ -324,6 +356,7 @@ export function synthesizeDashboard(
           ...input.cmsSigns.filter((s) => s.corridorId === config.id).slice(0, 1),
         ]
       : input.cmsSigns.filter((s) => s.corridorId === config.id);
+    const signs = splitSignsByDirection(corridorCms, tripDirection);
     // Old signs are no evidence of a hold now, nor today's of one later.
     const signDelay = isStale || plan
       ? null
@@ -406,7 +439,8 @@ export function synthesizeDashboard(
       plan,
       travel,
       weather,
-      cmsSigns: corridorCms,
+      cmsSigns: signs.yours,
+      oppositeCmsSigns: signs.opposite,
       closures: corridorClosures,
       cameras: corridorCameras,
       summitCamera,
