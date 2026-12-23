@@ -7,13 +7,14 @@ import type {
   NormalizedLaneClosure,
   SubConnectorId,
 } from '../types/tahoe';
+import { GATEWAY_CAMERAS } from '../data/gatewayCameras';
+import { fetchJson } from './fetchJson';
 import { parsePacificTimestamp } from './time';
 
 export const CALTRANS_ENDPOINTS = {
   ccD03: 'https://cwwp2.dot.ca.gov/data/d3/cc/ccStatusD03.json',
   ccD10: 'https://cwwp2.dot.ca.gov/data/d10/cc/ccStatusD10.json',
   cctvD03: 'https://cwwp2.dot.ca.gov/data/d3/cctv/cctvStatusD03.json',
-  cctvD04: 'https://cwwp2.dot.ca.gov/data/d4/cctv/cctvStatusD04.json',
   cctvD10: 'https://cwwp2.dot.ca.gov/data/d10/cctv/cctvStatusD10.json',
   cmsD03: 'https://cwwp2.dot.ca.gov/data/d3/cms/cmsStatusD03.json',
   cmsD10: 'https://cwwp2.dot.ca.gov/data/d10/cms/cmsStatusD10.json',
@@ -23,12 +24,18 @@ export const CALTRANS_ENDPOINTS = {
 
 export type CaltransFeedKey = keyof typeof CALTRANS_ENDPOINTS;
 
+/** In the order drivers need them: is the pass open to me, what is in the way, what does it look like. */
+export const CHAIN_FEEDS: CaltransFeedKey[] = ['ccD03', 'ccD10'];
+export const ROAD_FEEDS: CaltransFeedKey[] = ['cmsD03', 'cmsD10', 'lcsD03', 'lcsD10'];
+export const CAMERA_FEEDS: CaltransFeedKey[] = ['cctvD03', 'cctvD10'];
+/** Webcam lists are the biggest files and nothing waits on them. */
+const CAMERA_TIMEOUT_MS = 60_000;
+
 /** Plain-language names for feed failures shown to drivers. */
 export const CALTRANS_FEED_LABELS: Record<CaltransFeedKey, string> = {
   ccD03: 'Chain controls (I-80, US-50, SR-89, SR-267)',
   ccD10: 'Chain controls (SR-88 Carson Pass)',
   cctvD03: 'Webcams (District 3)',
-  cctvD04: 'Webcams (Bay Area)',
   cctvD10: 'Webcams (District 10)',
   cmsD03: 'Highway signs (District 3)',
   cmsD10: 'Highway signs (District 10)',
@@ -258,11 +265,10 @@ function cleanCameraName(rawName: string, route: string): string {
   return cleaned;
 }
 
-function isSnowZoneOrGatewayCamera(
+function isSnowZoneCamera(
   route: string,
   name: string,
   elevationFt: number,
-  district: string,
 ): boolean {
   const lower = name.toLowerCase();
 
@@ -275,10 +281,6 @@ function isSnowZoneOrGatewayCamera(
   }
 
   if (route === 'I-80') {
-    if (district === '4') {
-      // Include iconic Bay Bridge gateway camera from District 4 without flooding 120 urban ramps
-      return /bay bridge sas tower east|toll plaza/i.test(lower);
-    }
     return (
       elevationFt >= 1900 ||
       /applegate|colfax|gold run|dutch flat|whitmore|nyack|emigrant|cisco|kingvale|soda springs|castle peak|donner|truckee|89|267|floriston/i.test(
@@ -327,7 +329,7 @@ export function normalizeCameras(
       continue;
     }
 
-    if (!isSnowZoneOrGatewayCamera(route, rawName, elevationFt, district)) {
+    if (!isSnowZoneCamera(route, rawName, elevationFt)) {
       continue;
     }
 
@@ -380,16 +382,23 @@ export function normalizeCameras(
     });
   }
 
-  // Deduplicate side-by-side multi-angle cameras at identical milepost/name if needed, keeping highest elevation / summit clarity
-  cameras.sort((a, b) => {
+  return sortCameras(cameras);
+}
+
+/** By corridor, then from the summit down. */
+function sortCameras(cameras: NormalizedCamera[]): NormalizedCamera[] {
+  return [...cameras].sort((a, b) => {
     if (a.filterGroup !== b.filterGroup) {
       const order = ['i80', 'sr267', 'us50', 'sr88', 'sr89'];
       return order.indexOf(a.filterGroup) - order.indexOf(b.filterGroup);
     }
     return b.elevationFt - a.elevationFt || a.milepost - b.milepost;
   });
+}
 
-  return cameras;
+/** Adds the Bay Bridge cameras to a downloaded list (nothing to add to an empty one). */
+export function withGatewayCameras(cameras: NormalizedCamera[]): NormalizedCamera[] {
+  return cameras.length === 0 ? [] : sortCameras([...cameras, ...GATEWAY_CAMERAS]);
 }
 
 export function pickSummitCamera(
@@ -538,15 +547,14 @@ export function normalizeLaneClosures(
   return closures;
 }
 
-async function fetchJsonArray(
-  url: string,
+async function fetchFeed(
+  key: CaltransFeedKey,
   signal?: AbortSignal,
 ): Promise<Array<Record<string, unknown>>> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) {
-    throw new Error(`Caltrans feed HTTP ${response.status} for ${url}`);
-  }
-  const json = (await response.json()) as RawCwwp2Feed<Record<string, unknown>>;
+  const json = (await fetchJson(CALTRANS_ENDPOINTS[key], {
+    signal,
+    timeoutMs: CAMERA_FEEDS.includes(key) ? CAMERA_TIMEOUT_MS : undefined,
+  })) as RawCwwp2Feed<Record<string, unknown>>;
   return Array.isArray(json?.data) ? json.data : [];
 }
 
@@ -576,19 +584,12 @@ export function getFeedRecordedAt(
   return oldest;
 }
 
-export async function fetchAllCaltransFeeds(
+/** Loads the given feeds; a feed that fails is listed, never thrown. */
+export async function fetchCaltransFeeds(
+  keys: CaltransFeedKey[],
   signal?: AbortSignal,
 ): Promise<LiveCaltransSnapshot> {
-  const entries = Object.entries(CALTRANS_ENDPOINTS) as Array<
-    [keyof typeof CALTRANS_ENDPOINTS, string]
-  >;
-
-  const settled = await Promise.allSettled(
-    entries.map(async ([key, url]) => ({
-      key,
-      data: await fetchJsonArray(url, signal),
-    })),
-  );
+  const settled = await Promise.allSettled(keys.map((key) => fetchFeed(key, signal)));
 
   const byKey: Partial<
     Record<keyof typeof CALTRANS_ENDPOINTS, Array<Record<string, unknown>>>
@@ -598,9 +599,9 @@ export async function fetchAllCaltransFeeds(
 
   for (let i = 0; i < settled.length; i += 1) {
     const result = settled[i];
-    const [key] = entries[i];
+    const key = keys[i];
     if (result.status === 'fulfilled') {
-      byKey[key] = result.value.data;
+      byKey[key] = result.value;
     } else {
       failedFeeds.push(key);
       feedErrors.push(`${key}: ${result.reason?.message ?? 'fetch failed'}`);
@@ -611,7 +612,6 @@ export async function fetchAllCaltransFeeds(
   const cctvRaw = [
     ...(byKey.cctvD03 ?? []),
     ...(byKey.cctvD10 ?? []),
-    ...(byKey.cctvD04 ?? []),
   ];
   const cmsRaw = [...(byKey.cmsD03 ?? []), ...(byKey.cmsD10 ?? [])];
   const lcsRaw = [...(byKey.lcsD03 ?? []), ...(byKey.lcsD10 ?? [])];

@@ -19,6 +19,8 @@ interface DeparturePlannerProps {
   corridors: CorridorStatus[];
   /** null in simulator mode: the planner is hidden. */
   outlookByPassId: Record<string, PassOutlook> | null;
+  /** The first forecast is still on its way. */
+  isLoading?: boolean;
   tripDirection: TripDirection;
   now?: number;
 }
@@ -58,6 +60,7 @@ function originPhrase(label: string) {
 export function DeparturePlanner({
   corridors,
   outlookByPassId,
+  isLoading = false,
   tripDirection,
   now = Date.now(),
 }: DeparturePlannerProps) {
@@ -79,8 +82,12 @@ export function DeparturePlanner({
         When to leave · next 7 days at the summit
       </h2>
 
+      {isLoading && (
+        <p className="text-[0.8125rem] text-slate-300">Loading the snow forecast…</p>
+      )}
+
       <ul className="space-y-3">
-        {corridors.map((c) => {
+        {!isLoading && corridors.map((c) => {
           const pass = mainPassFor(c.config.id);
           if (!pass) return null;
           const outlook = outlookByPassId[pass.id];

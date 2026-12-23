@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isCameraListFresh, loadCameraList, saveCameraList } from '../lib/cameraList';
 import {
-  CALTRANS_ENDPOINTS,
   CALTRANS_FEED_LABELS,
-  fetchAllCaltransFeeds,
+  CAMERA_FEEDS,
+  CHAIN_FEEDS,
+  fetchCaltransFeeds,
+  ROAD_FEEDS,
+  withGatewayCameras,
   type CaltransFeedKey,
+  type LiveCaltransSnapshot,
 } from '../lib/caltrans';
 import { fetchAllNwsData } from '../lib/nws';
 import {
@@ -37,7 +42,10 @@ const FEED_AUTO_REFRESH_MS = 5 * 60 * 1000;
 /** Coming back to the app after this long triggers an immediate refresh. */
 const RESUME_REFRESH_AFTER_MS = 2 * 60 * 1000;
 const AGE_TICK_MS = 30 * 1000;
-const ALL_CALTRANS_FEEDS = Object.keys(CALTRANS_ENDPOINTS) as CaltransFeedKey[];
+/** Chain controls get the connection to themselves for up to this long. */
+const CHAIN_HEAD_START_MS = 8 * 1000;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export interface UseTahoeConditionsArgs {
   originId: OriginId;
@@ -64,8 +72,9 @@ export function useTahoeConditions({
   const [chainCheckpoints, setChainCheckpoints] = useState<
     NormalizedChainCheckpoint[]
   >(() => snapshot?.chainCheckpoints ?? []);
-  const [cameras, setCameras] = useState<NormalizedCamera[]>(
-    () => snapshot?.cameras ?? [],
+  const [savedCameraList] = useState(() => loadCameraList());
+  const [cameras, setCameras] = useState<NormalizedCamera[]>(() =>
+    withGatewayCameras(savedCameraList?.cameras ?? []),
   );
   const [cmsSigns, setCmsSigns] = useState<NormalizedCmsSign[]>(
     () => snapshot?.cmsSigns ?? [],
@@ -73,6 +82,8 @@ export function useTahoeConditions({
   const [closures, setClosures] = useState<NormalizedLaneClosure[]>(
     () => snapshot?.closures ?? [],
   );
+  /** Chain levels are newer than the closures on screen; the rest is on its way. */
+  const [closuresPending, setClosuresPending] = useState<boolean>(false);
   const [weatherByPassId, setWeatherByPassId] = useState<
     Record<string, SummitWeather>
   >(() => snapshot?.weatherByPassId ?? {});
@@ -88,12 +99,13 @@ export function useTahoeConditions({
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(() =>
     snapshot ? new Date(snapshot.savedAt) : null,
   );
-  const [feedWarnings, setFeedWarnings] = useState<string[]>([]);
   const [failedFeeds, setFailedFeeds] = useState<CaltransFeedKey[]>(
     () => snapshot?.failedFeeds ?? [],
   );
-  const [failedFeedLabels, setFailedFeedLabels] = useState<string[]>(() =>
-    (snapshot?.failedFeeds ?? []).map((key) => CALTRANS_FEED_LABELS[key]),
+  const [failedWeather, setFailedWeather] = useState<string[]>([]);
+  const failedFeedLabels = useMemo(
+    () => [...failedFeeds.map((key) => CALTRANS_FEED_LABELS[key]), ...failedWeather],
+    [failedFeeds, failedWeather],
   );
   const [chainRecordedAt, setChainRecordedAt] = useState<Date | null>(() =>
     snapshot?.chainRecordedAt ? new Date(snapshot.chainRecordedAt) : null,
@@ -111,58 +123,98 @@ export function useTahoeConditions({
   const abortRef = useRef<AbortController | null>(null);
   const lastSyncedRef = useRef<Date | null>(lastSyncedAt);
   const weatherRef = useRef(weatherByPassId);
-  weatherRef.current = weatherByPassId;
   const outlookRef = useRef(outlookByPassId);
-  outlookRef.current = outlookByPassId;
+  const alertsRef = useRef(liveAlerts);
+  /** When the closures on screen were loaded (ms). */
+  const closuresAtRef = useRef<number>(snapshot ? Date.parse(snapshot.savedAt) : 0);
+  /** When the webcam list was last downloaded (ms). */
+  const camerasAtRef = useRef<number | null>(savedCameraList?.savedAt ?? null);
   /** Last successful snow-outlook pull (ms); it is ~1 MB, so only every 30 min. */
   const outlookFetchedAtRef = useRef<number>(0);
 
+  /**
+   * Loads in the order a driver needs it, so weak signal is spent on chain
+   * controls first: chain levels, then signs and closures (weather alongside,
+   * from another server), then the webcam list if it is due. Each part goes on
+   * screen as soon as it arrives.
+   */
   const refreshAll = useCallback(async (manual = false) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const { signal } = controller;
 
     if (manual) {
       setIsRefreshing(true);
     }
 
-    try {
-      const outlookDue =
-        Date.now() - outlookFetchedAtRef.current > OUTLOOK_REFRESH_MS;
-      const [caltrans, nws, outlook] = await Promise.all([
-        fetchAllCaltransFeeds(controller.signal),
-        fetchAllNwsData(controller.signal),
-        outlookDue
-          ? fetchPassOutlooks(controller.signal).catch(() => null)
-          : Promise.resolve(null),
-      ]);
+    /** Records which of these feeds failed, leaving the others as they were. */
+    const noteFailures = (keys: CaltransFeedKey[], failed: CaltransFeedKey[]) =>
+      setFailedFeeds((prev) => [...prev.filter((k) => !keys.includes(k)), ...failed]);
 
-      if (controller.signal.aborted) return;
-      setNow(Date.now());
-      setFeedWarnings([...caltrans.feedErrors, ...nws.weatherErrors]);
+    const showChains = (chains: LiveCaltransSnapshot) => {
+      const syncedAt = new Date();
+      setNow(syncedAt.getTime());
+      setLastAttemptFailed(false);
+      setChainCheckpoints(chains.chainCheckpoints);
+      setChainRecordedAt(chains.chainFeedRecordedAt);
+      noteFailures(CHAIN_FEEDS, chains.failedFeeds);
+      // Closures from the last few minutes still count; older ones don't.
+      setClosuresPending(
+        syncedAt.getTime() - closuresAtRef.current > STALE_AFTER_MINUTES * 60_000,
+      );
+      lastSyncedRef.current = syncedAt;
+      setLastSyncedAt(syncedAt);
+      return syncedAt;
+    };
+
+    const loadRoads = async () => {
+      const chainRequest = fetchCaltransFeeds(CHAIN_FEEDS, signal);
+      const chainsShown = chainRequest.then((chains) => {
+        // Both failed: maybe there is no signal at all. Decide with the rest in.
+        if (signal.aborted || chains.failedFeeds.length === CHAIN_FEEDS.length) return null;
+        return showChains(chains);
+      });
+      await Promise.race([chainsShown, wait(CHAIN_HEAD_START_MS)]);
+      if (signal.aborted) return null;
+      const [chains, roads, shownAt] = await Promise.all([
+        chainRequest,
+        fetchCaltransFeeds(ROAD_FEEDS, signal),
+        chainsShown,
+      ]);
+      if (signal.aborted) return null;
 
       // Nothing reached us (offline, DNS, captive portal): keep the last good
       // data on screen and let its age speak for itself.
-      if (caltrans.failedFeeds.length === ALL_CALTRANS_FEEDS.length) {
+      if (!shownAt && roads.failedFeeds.length === ROAD_FEEDS.length) {
+        setNow(Date.now());
         setLastAttemptFailed(true);
-        return;
+        return null;
       }
+      const syncedAt = shownAt ?? showChains(chains);
+      setCmsSigns(roads.cmsSigns);
+      setClosures(roads.closures);
+      setClosuresPending(false);
+      if (!roads.failedFeeds.some((key) => key.startsWith('lcs'))) {
+        closuresAtRef.current = Date.now();
+      }
+      noteFailures(ROAD_FEEDS, roads.failedFeeds);
+      setCameraRefreshBucket(Math.floor(Date.now() / 1000));
+      setSecondsUntilCamRefresh(CAMERA_AUTO_REFRESH_SECONDS);
+      return {
+        savedAt: syncedAt.toISOString(),
+        chainRecordedAt: chains.chainFeedRecordedAt?.toISOString() ?? null,
+        chainCheckpoints: chains.chainCheckpoints,
+        cmsSigns: roads.cmsSigns,
+        closures: roads.closures,
+        failedFeeds: [...chains.failedFeeds, ...roads.failedFeeds],
+      };
+    };
 
-      setLastAttemptFailed(false);
-      setChainCheckpoints(caltrans.chainCheckpoints);
-      setCameras(caltrans.cameras);
-      setCmsSigns(caltrans.cmsSigns);
-      setClosures(caltrans.closures);
-      setFailedFeeds(caltrans.failedFeeds);
-      setChainRecordedAt(caltrans.chainFeedRecordedAt);
-      setFailedFeedLabels([
-        ...caltrans.failedFeeds.map((key) => CALTRANS_FEED_LABELS[key]),
-        ...nws.weatherErrors.map(
-          (msg) => `Weather: ${msg.split(':')[0] ?? 'NWS'}`,
-        ),
-      ]);
+    const loadWeather = async () => {
+      const nws = await fetchAllNwsData(signal);
+      if (signal.aborted) return;
       // Keep a pass's previous live forecast if only this fetch of it failed.
-      const syncedAt = new Date();
       const prevWeather = weatherRef.current;
       const merged = { ...nws.weatherByPassId };
       for (const [passId, weather] of Object.entries(merged)) {
@@ -170,45 +222,54 @@ export function useTahoeConditions({
           merged[passId] = prevWeather[passId];
         }
       }
+      weatherRef.current = merged;
       setWeatherByPassId(merged);
+      // Likewise, a failed request must not take a storm warning off the screen.
+      if (nws.alerts) {
+        alertsRef.current = nws.alerts;
+        setLiveAlerts(nws.alerts);
+      }
+      setFailedWeather(nws.weatherErrors.map((msg) => `Weather: ${msg.split(':')[0] ?? 'NWS'}`));
+    };
+
+    const loadOutlook = async () => {
+      if (Date.now() - outlookFetchedAtRef.current <= OUTLOOK_REFRESH_MS) return;
+      const outlook = await fetchPassOutlooks(signal);
+      if (signal.aborted) return;
+      if (outlook.errors.length === 0) outlookFetchedAtRef.current = Date.now();
       // Keep any pass's earlier outlook when only this pull of it failed.
-      const outlooks = outlook
-        ? { ...outlookRef.current, ...outlook.outlookByPassId }
-        : outlookRef.current;
-      if (outlook && outlook.errors.length === 0) {
-        outlookFetchedAtRef.current = Date.now();
+      outlookRef.current = { ...outlookRef.current, ...outlook.outlookByPassId };
+      setOutlookByPassId(outlookRef.current);
+    };
+
+    const loadCameraFeeds = async () => {
+      if (isCameraListFresh(camerasAtRef.current)) return;
+      const list = await fetchCaltransFeeds(CAMERA_FEEDS, signal);
+      if (signal.aborted) return;
+      noteFailures(CAMERA_FEEDS, list.failedFeeds);
+      if (list.failedFeeds.length === 0) {
+        camerasAtRef.current = Date.now();
+        saveCameraList({ savedAt: camerasAtRef.current, cameras: list.cameras });
+        setCameras(withGatewayCameras(list.cameras));
+      } else {
+        // Part of a list is only better than nothing.
+        setCameras((prev) => (prev.length > 0 ? prev : withGatewayCameras(list.cameras)));
       }
-      setOutlookByPassId(outlooks);
+    };
+
+    const [roads] = await Promise.all([loadRoads(), loadWeather(), loadOutlook()]);
+    if (signal.aborted) return;
+    if (roads) {
       saveSnapshot({
-        savedAt: syncedAt.toISOString(),
-        chainRecordedAt: caltrans.chainFeedRecordedAt?.toISOString() ?? null,
-        chainCheckpoints: caltrans.chainCheckpoints,
-        cameras: caltrans.cameras,
-        cmsSigns: caltrans.cmsSigns,
-        closures: caltrans.closures,
-        weatherByPassId: merged,
-        alerts: nws.alerts,
-        failedFeeds: caltrans.failedFeeds,
-        outlookByPassId: outlooks,
+        ...roads,
+        weatherByPassId: weatherRef.current,
+        alerts: alertsRef.current,
+        outlookByPassId: outlookRef.current,
       });
-      setLiveAlerts(nws.alerts);
-      lastSyncedRef.current = syncedAt;
-      setLastSyncedAt(syncedAt);
-      setCameraRefreshBucket(Math.floor(Date.now() / 1000));
-      setSecondsUntilCamRefresh(CAMERA_AUTO_REFRESH_SECONDS);
-    } catch (err) {
-      if ((err as Error)?.name !== 'AbortError') {
-        setLastAttemptFailed(true);
-        setFeedWarnings([
-          (err as Error)?.message ?? 'Network error syncing Tahoe feeds',
-        ]);
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
     }
+    setIsLoading(false);
+    setIsRefreshing(false);
+    if (roads) await loadCameraFeeds();
   }, []);
 
   const refreshCamerasNow = useCallback(() => {
@@ -262,7 +323,9 @@ export function useTahoeConditions({
 
   const feedHealth: FeedHealth = useMemo(() => {
     let status: FeedHealth['status'];
-    if (!lastSyncedAt) status = isLoading ? 'loading' : 'offline';
+    // First visit: not LIVE until everything but the webcams has arrived.
+    if (isLoading && !snapshot) status = 'loading';
+    else if (!lastSyncedAt) status = 'offline';
     else if (lastAttemptFailed) status = 'offline';
     else if (dataAgeMinutes !== null && dataAgeMinutes >= STALE_AFTER_MINUTES)
       status = 'stale';
@@ -273,7 +336,7 @@ export function useTahoeConditions({
       ageMinutes: dataAgeMinutes,
       failedFeeds: failedFeedLabels,
     };
-  }, [lastSyncedAt, isLoading, lastAttemptFailed, dataAgeMinutes, failedFeedLabels]);
+  }, [snapshot, lastSyncedAt, isLoading, lastAttemptFailed, dataAgeMinutes, failedFeedLabels]);
 
   useEffect(() => {
     const camTick = window.setInterval(() => {
@@ -304,7 +367,8 @@ export function useTahoeConditions({
         alerts: liveAlerts,
         tripDirection,
         // Before the first sync every feed is effectively missing.
-        failedFeeds: lastSyncedAt ? failedFeeds : ALL_CALTRANS_FEEDS,
+        failedFeeds: lastSyncedAt ? failedFeeds : CHAIN_FEEDS,
+        closuresPending,
         dataAgeMinutes,
         departAt: departAt ?? now,
         planned: isPlannedTrip(departAt, now)
@@ -316,6 +380,7 @@ export function useTahoeConditions({
       now,
       tripDirection,
       failedFeeds,
+      closuresPending,
       dataAgeMinutes,
       lastSyncedAt,
       simulatorMode,
@@ -337,10 +402,10 @@ export function useTahoeConditions({
     allCameras: cameras,
     // A forecast, not a live reading: the simulator has no storm timeline for it.
     outlookByPassId: simulatorMode === 'live' ? outlookByPassId : null,
+    isLoadingOutlook: isLoading && Object.keys(outlookByPassId).length === 0,
     isLoading,
     isRefreshing,
     lastSyncedAt,
-    feedWarnings,
     feedHealth,
     cameraRefreshBucket,
     secondsUntilCamRefresh,

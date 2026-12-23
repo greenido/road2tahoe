@@ -22,6 +22,7 @@ interface RoutesTabProps {
   corridors: CorridorStatus[];
   alerts: SierraAlert[];
   outlookByPassId: Record<string, PassOutlook> | null;
+  isLoadingOutlook: boolean;
   isLoading: boolean;
   tripDirection: TripDirection;
   onChangeTripDirection: (next: TripDirection) => void;
@@ -40,6 +41,7 @@ export function RoutesTab({
   corridors,
   alerts,
   outlookByPassId,
+  isLoadingOutlook,
   isLoading,
   tripDirection,
   onChangeTripDirection,
@@ -138,6 +140,7 @@ export function RoutesTab({
             <DeparturePlanner
               corridors={plannerCorridors}
               outlookByPassId={outlookByPassId}
+              isLoading={isLoadingOutlook}
               tripDirection={tripDirection}
             />
           </div>

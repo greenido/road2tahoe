@@ -1,4 +1,5 @@
 import { PASS_ELEVATION_BENCHMARKS } from '../data/corridors';
+import { fetchJson } from './fetchJson';
 import type {
   ForecastPeriodSummary,
   PassMetadata,
@@ -133,14 +134,11 @@ async function fetchPassForecast(
   if (!forecastUrl) {
     try {
       const pointsUrl = `https://api.weather.gov/points/${pass.coords.lat},${pass.coords.lon}`;
-      const pointsRes = await fetch(pointsUrl, { headers, signal });
-      if (pointsRes.ok) {
-        const pointsJson = (await pointsRes.json()) as Record<string, any>;
-        if (typeof pointsJson?.properties?.forecast === 'string') {
-          const resolvedUrl: string = pointsJson.properties.forecast;
-          forecastUrl = resolvedUrl;
-          resolvedForecastUrlCache.set(pass.id, resolvedUrl);
-        }
+      const pointsJson = await fetchJson(pointsUrl, { headers, signal });
+      if (typeof pointsJson?.properties?.forecast === 'string') {
+        const resolvedUrl: string = pointsJson.properties.forecast;
+        forecastUrl = resolvedUrl;
+        resolvedForecastUrlCache.set(pass.id, resolvedUrl);
       }
     } catch {
       // Fall back cleanly to the verified NWS gridpoint URL for this summit
@@ -148,17 +146,14 @@ async function fetchPassForecast(
   }
 
   const targetUrl = forecastUrl ?? pass.nwsGridForecastUrl;
-  const forecastRes = await fetch(targetUrl, { headers, signal });
-  if (!forecastRes.ok) {
-    throw new Error(`NWS forecast HTTP ${forecastRes.status} for ${pass.name}`);
-  }
-  const forecastJson = (await forecastRes.json()) as Record<string, any>;
+  const forecastJson = await fetchJson(targetUrl, { headers, signal });
   return normalizeNwsForecast(pass.id, forecastJson);
 }
 
 export interface LiveNwsSnapshot {
   weatherByPassId: Record<string, SummitWeather>;
-  alerts: SierraAlert[];
+  /** null when the alerts could not be loaded, which is not "no alerts". */
+  alerts: SierraAlert[] | null;
   weatherErrors: string[];
 }
 
@@ -173,13 +168,10 @@ export async function fetchAllNwsData(
     weather: await fetchPassForecast(pass, signal),
   }));
 
-  const alertsPromise = fetch(NWS_CA_ALERTS_URL, {
+  const alertsPromise = fetchJson(NWS_CA_ALERTS_URL, {
     headers: { Accept: 'application/geo+json' },
     signal,
-  }).then(async (res) => {
-    if (!res.ok) throw new Error(`NWS alerts HTTP ${res.status}`);
-    return normalizeNwsAlerts((await res.json()) as Record<string, any>);
-  });
+  }).then(normalizeNwsAlerts);
 
   const [passResults, alertsResult] = await Promise.all([
     Promise.allSettled(passPromises),
@@ -208,7 +200,7 @@ export async function fetchAllNwsData(
   }
 
   const alerts =
-    alertsResult[0].status === 'fulfilled' ? alertsResult[0].value : [];
+    alertsResult[0].status === 'fulfilled' ? alertsResult[0].value : null;
   if (alertsResult[0].status === 'rejected') {
     weatherErrors.push(
       `NWS Alerts: ${alertsResult[0].reason?.message ?? 'failed'}`,

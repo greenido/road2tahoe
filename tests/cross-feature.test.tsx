@@ -203,7 +203,6 @@ describe('A full or blocked localStorage never breaks a sync', () => {
           savedAt: new Date().toISOString(),
           chainRecordedAt: null,
           chainCheckpoints: [],
-          cameras: [],
           cmsSigns: [],
           closures: [],
           weatherByPassId: {},

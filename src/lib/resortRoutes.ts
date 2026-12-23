@@ -97,12 +97,17 @@ export function evaluateResortRoute(
       ])
     : null;
 
-  // Stale data: keep the corridor's "data is N min old" verdict.
+  // Stale data: keep the corridor's "data is N min old" verdict. Closures still
+  // loading: hold back only a green light, not a restriction we already know.
+  const carVerdict = evaluateVehicleVerdict(chainLevel, ctx.vehicle);
+  const checking = corridor.verdict.code === 'CHECKING';
   const verdict = plan
     ? plannedVerdict(plan, chainLevel, ctx.vehicle)
-    : corridor.verdict.tone === 'unknown' && corridor.chainLevel !== 'UNKNOWN'
-      ? corridor.verdict
-      : evaluateVehicleVerdict(chainLevel, ctx.vehicle);
+    : checking && carVerdict.tone !== 'ok'
+      ? carVerdict
+      : corridor.verdict.tone === 'unknown' && corridor.chainLevel !== 'UNKNOWN'
+        ? corridor.verdict
+        : carVerdict;
 
   const totalMinutes = Math.max(
     15,
@@ -147,6 +152,7 @@ export function evaluateResort(resort: Resort, ctx: ResortContext): ResortStatus
   const altIsBetter =
     alternate !== null &&
     primary.verdict.code !== 'PICK CAR' &&
+    primary.verdict.code !== 'CHECKING' &&
     (!planned || alternate.verdict.tone === 'ok' || primary.verdict.tone === 'danger') &&
     alternate.verdict.tone !== 'unknown' &&
     TONE_RANK[alternate.verdict.tone] < TONE_RANK[primary.verdict.tone];

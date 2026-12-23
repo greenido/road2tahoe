@@ -1,7 +1,6 @@
-import type { CaltransFeedKey } from './caltrans';
+import { CALTRANS_ENDPOINTS, type CaltransFeedKey } from './caltrans';
 import type { PassOutlook } from './outlook';
 import type {
-  NormalizedCamera,
   NormalizedChainCheckpoint,
   NormalizedCmsSign,
   NormalizedLaneClosure,
@@ -13,14 +12,14 @@ import type {
  * Last good sync, kept in localStorage so the app opens instantly and still
  * shows something useful in the Sierra's cell dead zones. The data's age is
  * always shown and verdicts go to NO DATA once it is stale, so an old snapshot
- * can never pass for live conditions.
+ * can never pass for live conditions. The webcam list is kept separately
+ * (cameraList.ts): it stays good for much longer.
  */
 export interface LiveSnapshot {
   version: 1;
   savedAt: string;
   chainRecordedAt: string | null;
   chainCheckpoints: NormalizedChainCheckpoint[];
-  cameras: NormalizedCamera[];
   cmsSigns: NormalizedCmsSign[];
   closures: NormalizedLaneClosure[];
   weatherByPassId: Record<string, SummitWeather>;
@@ -62,7 +61,6 @@ export function loadSnapshot(
       !Number.isFinite(savedAt) ||
       now - savedAt > SNAPSHOT_MAX_AGE_MS ||
       !Array.isArray(parsed.chainCheckpoints) ||
-      !Array.isArray(parsed.cameras) ||
       !Array.isArray(parsed.cmsSigns) ||
       !Array.isArray(parsed.closures) ||
       !Array.isArray(parsed.alerts) ||
@@ -72,7 +70,11 @@ export function loadSnapshot(
     ) {
       return null;
     }
-    return parsed as LiveSnapshot;
+    return {
+      ...(parsed as LiveSnapshot),
+      // Snapshots from before a feed was dropped can still name it.
+      failedFeeds: parsed.failedFeeds.filter((key) => key in CALTRANS_ENDPOINTS),
+    };
   } catch {
     return null;
   }

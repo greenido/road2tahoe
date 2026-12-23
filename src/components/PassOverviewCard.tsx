@@ -30,7 +30,10 @@ export function PassOverviewCard({ corridors }: PassOverviewCardProps) {
   const planned = corridors.some((c) => c.plan !== null);
   const noData =
     corridors.length === 0 ||
-    (!planned && corridors.every((c) => c.verdict.tone === 'unknown'));
+    (!planned &&
+      corridors.every(
+        (c) => c.verdict.tone === 'unknown' && c.verdict.code !== 'CHECKING',
+      ));
 
   return (
     <section

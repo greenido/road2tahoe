@@ -24,7 +24,6 @@ function memoryStorage(): Storage {
 const EMPTY_SNAPSHOT = {
   chainRecordedAt: null,
   chainCheckpoints: [],
-  cameras: [],
   cmsSigns: [],
   closures: [],
   weatherByPassId: {},

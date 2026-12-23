@@ -9,7 +9,7 @@ import { minutesToSummit, planDelay, plannedVerdict, planTrip } from './plan';
 import { buildNavigationUrls, computeTravelEstimate } from './routing';
 import { getSimulatedWorldState } from './simulator';
 import { signDelayFor } from './traffic';
-import { evaluateVehicleVerdict, staleVerdict } from './verdict';
+import { CHECKING_CLOSURES_VERDICT, evaluateVehicleVerdict, staleVerdict } from './verdict';
 import type {
   ChainControlLevel,
   Coordinates,
@@ -162,6 +162,8 @@ export interface SynthesizeInput {
   tripDirection?: TripDirection;
   /** Caltrans feeds that failed on the last sync. */
   failedFeeds?: CaltransFeedKey[];
+  /** The closure list is still loading, so nothing can be called clear yet. */
+  closuresPending?: boolean;
   /** Minutes since the live data was last known current; null if unknown. */
   dataAgeMinutes?: number | null;
   /** Departure time (ms) for typical-traffic estimates; omit for free flow. */
@@ -308,11 +310,14 @@ export function synthesizeDashboard(
           })
         : null;
 
+    const carVerdict = evaluateVehicleVerdict(chainLevel, input.vehicle);
     const verdict = plan
       ? plannedVerdict(plan, chainLevel, input.vehicle)
       : isStale && ageMinutes !== null
         ? staleVerdict(chainLevel, ageMinutes)
-        : evaluateVehicleVerdict(chainLevel, input.vehicle);
+        : !sim && input.closuresPending && carVerdict.tone === 'ok'
+          ? CHECKING_CLOSURES_VERDICT
+          : carVerdict;
     const corridorCms = sim
       ? [
           ...sim.cmsSigns.filter((s) => s.corridorId === config.id),
