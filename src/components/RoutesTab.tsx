@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AlertTriangle, ExternalLink, PhoneCall, ShieldAlert } from 'lucide-react';
 import { PassOverviewCard } from './PassOverviewCard';
 import { CorridorCard } from './CorridorCard';
@@ -64,6 +66,27 @@ export function RoutesTab({
       ]
     : [];
 
+  // On phones the cards start closed, except the pass you're told to take.
+  // `toggled` holds the ones the driver opened or closed by hand.
+  const [toggled, setToggled] = useState<Partial<Record<CorridorId, boolean>>>({});
+  const suggestedCorridorId =
+    selectedResort?.[selectedResort.recommended]?.route.corridorId;
+  const isOpen = (id: CorridorId) => toggled[id] ?? id === suggestedCorridorId;
+  const setOpen = (id: CorridorId, open: boolean) =>
+    setToggled((prev) => ({ ...prev, [id]: open }));
+
+  const selectResort = (id: ResortId | null) => {
+    setToggled({}); // a new destination starts from its own pass
+    onSelectResort(id);
+  };
+  const openAndShowCorridor = (id: CorridorId) => {
+    // Opened first: a closed card may be too near the bottom to scroll to.
+    flushSync(() => setOpen(id, true));
+    document
+      .getElementById(`corridor-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   // With a resort picked, plan around its roads only (suggested route first).
   const plannerCorridorIds = selectedResort
     ? [
@@ -105,7 +128,7 @@ export function RoutesTab({
 
   return (
     <section aria-label="Tahoe Corridor Comparison" className="space-y-3.5">
-      <ResortPicker value={selectedResortId} onChange={onSelectResort} />
+      <ResortPicker value={selectedResortId} onChange={selectResort} />
       <TripDirectionToggle
         value={tripDirection}
         onChange={onChangeTripDirection}
@@ -129,10 +152,13 @@ export function RoutesTab({
             {selectedResort ? (
               <ResortRouteCard
                 status={selectedResort}
-                onClear={() => onSelectResort(null)}
+                onClear={() => selectResort(null)}
               />
             ) : (
-              <PassOverviewCard corridors={corridors} />
+              <PassOverviewCard
+                corridors={corridors}
+                onOpenCorridor={openAndShowCorridor}
+              />
             )}
           </div>
           {alertsBanner && <div className="lg:col-span-2">{alertsBanner}</div>}
@@ -149,7 +175,9 @@ export function RoutesTab({
               key={status.config.id}
               status={status}
               highlighted={usedCorridorIds.includes(status.config.id)}
-              onSelectResort={onSelectResort}
+              open={isOpen(status.config.id)}
+              onToggle={() => setOpen(status.config.id, !isOpen(status.config.id))}
+              onSelectResort={selectResort}
               cameraRefreshBucket={cameraRefreshBucket}
               onZoomCamera={onZoomCamera}
               onOpenCorridorCams={onOpenCorridorCams}
