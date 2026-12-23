@@ -25,7 +25,7 @@ interface PacificParts {
   hour: number;
 }
 
-function pacificParts(instant: number): PacificParts {
+export function pacificParts(instant: number): PacificParts {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: PACIFIC,
     year: 'numeric',

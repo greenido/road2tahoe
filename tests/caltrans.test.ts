@@ -262,6 +262,26 @@ describe('Caltrans CWWP2 normalizers', () => {
     expect(signs[0].phase1Lines).toEqual(['CHAINS REQUIRED', 'AT NYACK']);
   });
 
+  it('decodes the HTML-encoded sign text District 10 sends', () => {
+    const [sign] = normalizeCmsSigns([
+      {
+        cms: {
+          index: 'V1',
+          inService: 'true',
+          location: { route: 'SR-88', locationName: 'Pine Grove', county: 'Amador', latitude: '38.4' },
+          message: {
+            display: '2 Pages (Extended)',
+            phase1: { phase1Line1: 'DON&apos;T DUI', phase1Line2: '', phase1Line3: '' },
+            phase2: { phase2Line1: 'ICE &amp; SNOW', phase2Line2: '&amp;lt;', phase2Line3: '' },
+          },
+        },
+      },
+    ]);
+    expect(sign.phase1Lines).toEqual(["DON'T DUI"]);
+    // Decoded once only
+    expect(sign.phase2Lines).toEqual(['ICE & SNOW', '&lt;']);
+  });
+
   it('distinguishes full mainline closures from off-ramp closures in LCS feed', () => {
     const rawLcs = [
       {

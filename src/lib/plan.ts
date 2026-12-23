@@ -1,6 +1,7 @@
 import {
   formatBlockTime,
   HIGH_WIND_MPH,
+  mainPassFor,
   OUTLOOK_BLOCK_HOURS,
   OUTLOOK_MAX_AGE_MS,
   snowRisk,
@@ -9,10 +10,13 @@ import {
   type OutlookBlock,
   type PassOutlook,
 } from './outlook';
-import { getChainDelayMinutes } from './routing';
+import { computeTravelEstimate, getChainDelayMinutes } from './routing';
 import { evaluateVehicleVerdict } from './verdict';
 import type {
   ChainControlLevel,
+  Coordinates,
+  CorridorConfig,
+  OriginId,
   PassMetadata,
   TripDirection,
   TripPlan,
@@ -110,6 +114,42 @@ export function planTrip({
     snowfallIn: Math.round(around.reduce((sum, b) => sum + (b.snowfallIn ?? 0), 0) * 10) / 10,
     gustMph: gust >= HIGH_WIND_MPH ? gust : null,
     leaveBy,
+  };
+}
+
+/** One corridor's forecast and drive time (before any snow delay) for a departure. */
+export function planCorridorTrip(
+  config: CorridorConfig,
+  trip: {
+    originId: OriginId;
+    gpsCoords: Coordinates | null;
+    tripDirection: TripDirection;
+    departAt: number;
+    now: number;
+    outlookByPassId: Record<string, PassOutlook>;
+  },
+): { plan: TripPlan; driveMinutes: number; trafficLabel: string | null } | null {
+  const pass = mainPassFor(config.id);
+  if (!pass) return null;
+  const travel = computeTravelEstimate(
+    config,
+    trip.originId,
+    trip.gpsCoords,
+    'R-0',
+    [],
+    trip.tripDirection,
+    { departAt: trip.departAt },
+  );
+  return {
+    plan: planTrip({
+      outlook: trip.outlookByPassId[pass.id],
+      pass,
+      now: trip.now,
+      departAt: trip.departAt,
+      minutesToPass: minutesToSummit(trip.tripDirection, travel),
+    }),
+    driveMinutes: travel.totalMinutes,
+    trafficLabel: travel.trafficLabel,
   };
 }
 

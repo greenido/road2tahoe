@@ -4,8 +4,8 @@ import {
   pickSummitCamera,
   type CaltransFeedKey,
 } from './caltrans';
-import { mainPassFor, type PassOutlook } from './outlook';
-import { minutesToSummit, planDelay, plannedVerdict, planTrip } from './plan';
+import type { PassOutlook } from './outlook';
+import { planCorridorTrip, planDelay, plannedVerdict } from './plan';
 import { buildNavigationUrls, computeTravelEstimate } from './routing';
 import { getSimulatedWorldState } from './simulator';
 import { sortByUrgency } from './signUrgency';
@@ -321,27 +321,14 @@ export function synthesizeDashboard(
       statusSummary = `Open pavement — no Caltrans chain controls (${road.checkpoints.length} checkpoints clear)`;
     }
 
-    const pass = mainPassFor(config.id);
     const plan =
-      !sim && input.planned && pass
-        ? planTrip({
-            outlook: input.planned.outlookByPassId[pass.id],
-            pass,
-            now: input.planned.now,
-            departAt: input.planned.departAt,
-            minutesToPass: minutesToSummit(
-              tripDirection,
-              computeTravelEstimate(
-                config,
-                input.originId,
-                input.gpsCoords,
-                'R-0',
-                [],
-                tripDirection,
-                { departAt: input.planned.departAt },
-              ),
-            ),
-          })
+      !sim && input.planned
+        ? (planCorridorTrip(config, {
+            originId: input.originId,
+            gpsCoords: input.gpsCoords,
+            tripDirection,
+            ...input.planned,
+          })?.plan ?? null)
         : null;
 
     const carVerdict = evaluateVehicleVerdict(chainLevel, input.vehicle);

@@ -427,6 +427,22 @@ export function pickSummitCamera(
   return [...pool].sort((a, b) => b.elevationFt - a.elevationFt)[0] ?? null;
 }
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&apos;': "'",
+  '&#39;': "'",
+  '&quot;': '"',
+  '&lt;': '<',
+  '&gt;': '>',
+};
+
+/** District 10 sends sign text HTML-encoded ("DON&apos;T DUI"). */
+function signLine(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&(?:amp|apos|#39|quot|lt|gt);/g, (entity) => HTML_ENTITIES[entity])
+    .trim();
+}
+
 export function normalizeCmsSigns(
   rawItems: Array<Record<string, unknown>>,
 ): NormalizedCmsSign[] {
@@ -457,10 +473,10 @@ export function normalizeCmsSigns(
     const p1 = cms.message.phase1 ?? {};
     const p2 = cms.message.phase2 ?? {};
     const phase1Lines = [p1.phase1Line1, p1.phase1Line2, p1.phase1Line3]
-      .map((l) => String(l ?? '').trim())
+      .map(signLine)
       .filter(Boolean);
     const phase2Lines = [p2.phase2Line1, p2.phase2Line2, p2.phase2Line3]
-      .map((l) => String(l ?? '').trim())
+      .map(signLine)
       .filter(Boolean);
 
     if (phase1Lines.length === 0 && phase2Lines.length === 0) continue;
