@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SW_SOURCE from '../public/sw.js?raw';
+import { RESORTS } from '../src/data/resorts';
+import { sharePageName } from '../src/lib/sharePages';
 
 /**
  * Runs public/sw.js in a sandbox with fake Cache Storage, fetch and clients,
@@ -247,6 +249,27 @@ describe('Opening the app (navigation)', () => {
     fresh.setOffline(true);
     const { response } = await fresh.request('./', { mode: 'navigate' });
     expect(response!.type).toBe('error');
+  });
+});
+
+describe('Opening a shared link', () => {
+  beforeEach(async () => {
+    await sw.lifecycle('install');
+    sw.network.mockClear();
+  });
+
+  it.each(
+    RESORTS.flatMap((r) => (['to_tahoe', 'home'] as const).map((dir) => [sharePageName(r.id, dir), r.id, dir])),
+  )('%s goes straight to the app, even with no signal', async (page, resort, dir) => {
+    sw.setOffline(true);
+    const { response } = await sw.request(`./${page}`, { mode: 'navigate' });
+    expect(response!.headers.get('location')).toBe(abs(`./?resort=${resort}&dir=${dir}`));
+    expect(sw.network).not.toHaveBeenCalled();
+  });
+
+  it('never replaces the offline copy of the app', async () => {
+    await sw.request('./to-palisades.html', { mode: 'navigate' });
+    expect(await (await sw.shell().match('./index.html'))!.text()).toBe(INDEX_HTML);
   });
 });
 

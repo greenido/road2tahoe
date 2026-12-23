@@ -39,6 +39,18 @@ async function cacheBundles(cache, html) {
   await Promise.all((await missing([...chunks])).map((c) => cache.add(c).catch(() => {})));
 }
 
+/**
+ * Shared links open a page like `to-sugar-bowl.html` that only exists for its
+ * link preview (src/lib/sharePages.ts). Go straight to the app instead: it
+ * works offline, and the page must never be saved as the app's offline copy.
+ */
+function appUrlForSharePage(pathname) {
+  const m = /\/(to|home-from)-([a-z-]+)\.html$/.exec(pathname);
+  if (!m) return null;
+  const dir = m[1] === 'to' ? 'to_tahoe' : 'home';
+  return new URL(`./?resort=${m[2].replaceAll('-', '_')}&dir=${dir}`, self.location.href).href;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -71,6 +83,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    const appUrl = appUrlForSharePage(url.pathname);
+    if (appUrl) {
+      event.respondWith(Response.redirect(appUrl));
+      return;
+    }
     // Network first so a new deploy shows up right away; cached shell when offline.
     event.respondWith(
       (async () => {
