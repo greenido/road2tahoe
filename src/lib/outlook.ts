@@ -1,4 +1,5 @@
 import { PASS_ELEVATION_BENCHMARKS } from '../data/corridors';
+import { fetchJson } from './fetchJson';
 import type { PassMetadata } from '../types/tahoe';
 
 /**
@@ -304,16 +305,11 @@ export async function fetchPassOutlooks(
 ): Promise<OutlookFetchResult> {
   const results = await Promise.allSettled(
     OUTLOOK_PASSES.map(async (pass) => {
-      const res = await fetch(gridpointUrl(pass), {
+      const json = await fetchJson(gridpointUrl(pass), {
         headers: { Accept: 'application/geo+json' },
         signal,
       });
-      if (!res.ok) throw new Error(`NWS gridpoint HTTP ${res.status}`);
-      const outlook = normalizeGridpointOutlook(
-        pass.id,
-        (await res.json()) as Record<string, any>,
-        now,
-      );
+      const outlook = normalizeGridpointOutlook(pass.id, json, now);
       if (!outlook) throw new Error('NWS gridpoint had no snow data');
       return outlook;
     }),

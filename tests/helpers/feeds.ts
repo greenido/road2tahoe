@@ -32,6 +32,10 @@ export interface FeedOptions {
   offline?: boolean;
   /** Await this before answering chain-control requests. */
   chainGate?: Promise<void>;
+  /** Await this (when it returns something) before answering a URL. */
+  gate?: (url: string) => Promise<void> | undefined;
+  /** Headline of one active winter storm warning; none by default. */
+  alert?: string;
 }
 
 /**
@@ -42,6 +46,7 @@ export function createFeedFetch(options: FeedOptions = {}) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (options.offline) throw new TypeError('Failed to fetch');
+    await options.gate?.(url);
     if (options.failWhen?.(url)) return new Response('upstream error', { status: 503 });
 
     if (url.includes('ccStatus')) {
@@ -71,6 +76,30 @@ export function createFeedFetch(options: FeedOptions = {}) {
       });
       return new Response(JSON.stringify({ data: [entry('East'), entry('West')] }));
     }
+    if (url.includes('cctvStatusD03')) {
+      return new Response(
+        JSON.stringify({
+          data: [
+            {
+              cctv: {
+                index: '99',
+                inService: 'true',
+                location: {
+                  district: '3',
+                  route: 'I-80',
+                  locationName: 'Hwy 80 at Donner Summit',
+                  county: 'Nevada',
+                  elevation: '7221',
+                  latitude: '39.3399',
+                  longitude: '-120.3440',
+                },
+                imageData: { static: { currentImageURL: 'https://cwwp2.dot.ca.gov/donner.jpg' } },
+              },
+            },
+          ],
+        }),
+      );
+    }
     if (url.includes('cctvStatus') || url.includes('cmsStatus') || url.includes('lcsStatus')) {
       return new Response(JSON.stringify({ data: [] }));
     }
@@ -97,7 +126,19 @@ export function createFeedFetch(options: FeedOptions = {}) {
       );
     }
     if (url.includes('/alerts/active')) {
-      return new Response(JSON.stringify({ features: [] }));
+      const features = options.alert
+        ? [
+            {
+              properties: {
+                id: 'alert-1',
+                event: 'Winter Storm Warning',
+                headline: options.alert,
+                areaDesc: 'Greater Lake Tahoe Area',
+              },
+            },
+          ]
+        : [];
+      return new Response(JSON.stringify({ features }));
     }
     return new Response('{}');
   });

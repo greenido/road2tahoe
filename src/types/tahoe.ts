@@ -33,6 +33,8 @@ export type VerdictCode =
   | 'NO DATA'
   /** Chain controls are up, but the driver hasn't told us their car yet. */
   | 'PICK CAR'
+  /** Chain levels are in, road closures are still loading. */
+  | 'CHECKING'
   // Later departures: a forecast for the crossing, not current controls.
   | 'SNOW LIKELY'
   | 'SNOW POSSIBLE'

@@ -200,6 +200,7 @@ export function App() {
     allCameras,
     passLevelsByPassId,
     passWeatherByPassId,
+    isLoadingOutlook,
     isLoading,
     isRefreshing,
     lastSyncedAt,
@@ -301,6 +302,7 @@ export function App() {
             corridors={corridors}
             alerts={alerts}
             outlookByPassId={outlookByPassId}
+            isLoadingOutlook={isLoadingOutlook}
             // A saved snapshot is real (labeled) data: skip the skeleton.
             isLoading={isLoading && lastSyncedAt === null}
             tripDirection={tripDirection}

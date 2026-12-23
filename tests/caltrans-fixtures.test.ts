@@ -3,7 +3,9 @@ import ccD03 from './fixtures/cc-d03.json';
 import ccD10 from './fixtures/cc-d10.json';
 import lcsD03 from './fixtures/lcs-d03.json';
 import {
-  fetchAllCaltransFeeds,
+  CALTRANS_ENDPOINTS,
+  fetchCaltransFeeds,
+  type CaltransFeedKey,
   getFeedRecordedAt,
   normalizeChainControls,
   normalizeLaneClosures,
@@ -133,7 +135,9 @@ describe('Real feeds end to end', () => {
         return new Response(JSON.stringify({ data: [] }));
       }),
     );
-    const caltrans = await fetchAllCaltransFeeds();
+    const caltrans = await fetchCaltransFeeds(
+      Object.keys(CALTRANS_ENDPOINTS) as CaltransFeedKey[],
+    );
     expect(caltrans.failedFeeds).toEqual([]);
     expect(caltrans.chainFeedRecordedAt?.toISOString()).toBe('2026-12-03T02:41:03.000Z');
 

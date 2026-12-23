@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   CALTRANS_ENDPOINTS,
-  fetchAllCaltransFeeds,
+  type CaltransFeedKey,
+  fetchCaltransFeeds,
   getFeedRecordedAt,
   normalizeChainControls,
   parseChainStatusLevel,
 } from '../src/lib/caltrans';
+import { GATEWAY_CAMERAS } from '../src/data/gatewayCameras';
 import { fetchAllNwsData } from '../src/lib/nws';
-import { fetchPassOutlooks } from '../src/lib/outlook';
+import { fetchPassOutlooks, OUTLOOK_BLOCKS } from '../src/lib/outlook';
 import { PASS_ELEVATION_BENCHMARKS } from '../src/data/corridors';
 
 /**
@@ -67,10 +69,18 @@ describe('Caltrans CWWP2 chain controls (live)', () => {
 
 describe('All Caltrans feeds (live)', () => {
   it('loads every feed the app requests', async () => {
-    const snapshot = await fetchAllCaltransFeeds();
+    const snapshot = await fetchCaltransFeeds(Object.keys(CALTRANS_ENDPOINTS) as CaltransFeedKey[]);
     expect(snapshot.feedErrors).toEqual([]);
     expect(snapshot.chainFeedRecordedAt).not.toBeNull();
     expect(snapshot.cameras.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Bay Bridge cameras listed in the app (live)', () => {
+  it.each(GATEWAY_CAMERAS.map((c) => [c.name, c.imageUrl]))('%s still has an image', async (_name, url) => {
+    const res = await fetch(url);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/^image\//);
   });
 });
 
@@ -90,11 +100,10 @@ describe('NWS gridpoint snow outlook (live)', () => {
     const { outlookByPassId, errors } = await fetchPassOutlooks();
     expect(errors).toEqual([]);
     for (const outlook of Object.values(outlookByPassId)) {
-      expect(outlook.blocks).toHaveLength(16);
-      expect(
-        outlook.blocks.some((b) => b.snowLevelFt !== null),
-        `${outlook.passId} has no snow level`,
-      ).toBe(true);
+      expect(outlook.blocks).toHaveLength(OUTLOOK_BLOCKS);
+      // Later departures are judged by this, so it must reach most of the week
+      const known = outlook.blocks.filter((b) => b.snowLevelFt !== null).length;
+      expect(known, `${outlook.passId} snow level blocks`).toBeGreaterThan(40);
     }
   }, 60000);
 });

@@ -194,6 +194,18 @@ export function evaluateVehicleVerdict(
 }
 
 /**
+ * Replaces a green verdict while the closure list is still loading: chain
+ * levels arrive first, and GO must not turn into ROAD CLOSED seconds later.
+ */
+export const CHECKING_CLOSURES_VERDICT: VehicleVerdict = {
+  code: 'CHECKING',
+  tone: 'unknown',
+  headline: 'Checking for road closures…',
+  detail: 'Chain levels are in. The Caltrans closure list is still loading.',
+  maxSpeedMph: null,
+};
+
+/**
  * Replaces a verdict built from old data. The last known level is kept in the
  * headline so the driver still has context, but nothing reads as a green light.
  */

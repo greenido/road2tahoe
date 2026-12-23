@@ -60,7 +60,7 @@ Fast, mobile-first road conditions, live **Caltrans CWWP2** chain controls & Sie
 
 - **Caltrans CWWP2 (Districts 3, 4 & 10):**
   - Chain Controls: `ccStatusD03.json`, `ccStatusD10.json`
-  - Highway Webcams: `cctvStatusD03.json`, `cctvStatusD04.json`, `cctvStatusD10.json`
+  - Highway Webcams: `cctvStatusD03.json`, `cctvStatusD10.json` (the list, once a day; images are always live)
   - Changeable Message Signs: `cmsStatusD03.json`, `cmsStatusD10.json`
   - Active 10-97 Lane & Mainline Closures: `lcsStatusD03.json`, `lcsStatusD10.json`
 - **NOAA / National Weather Service (`https://api.weather.gov`):**
