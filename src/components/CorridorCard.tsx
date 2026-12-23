@@ -42,6 +42,14 @@ interface CorridorCardProps {
 
 const SIGNS_LISTED = 3;
 
+/** Both pages of the message: the urgent part can be on the second. */
+function signText({ phase1Lines, phase2Lines }: NormalizedCmsSign): string {
+  return [phase1Lines, phase2Lines]
+    .filter((lines) => lines.length > 0)
+    .map((lines) => lines.join(' / '))
+    .join(' — ');
+}
+
 function SignList({ title, signs }: { title: string; signs: NormalizedCmsSign[] }) {
   if (signs.length === 0) return null;
   return (
@@ -59,7 +67,7 @@ function SignList({ title, signs }: { title: string; signs: NormalizedCmsSign[] 
             <span className="font-sans text-slate-400 mr-2">
               [{sign.locationName} {sign.direction}]
             </span>
-            {sign.phase1Lines.join(' / ')}
+            {signText(sign)}
           </div>
         ))}
       </div>
@@ -324,10 +332,7 @@ export function CorridorCard({
               <span>{cmsSigns[0].elevationFt.toLocaleString()} ft</span>
             </div>
             <p className="text-xs font-bold tracking-wider text-amber-300 uppercase">
-              {cmsSigns[0].phase1Lines.join(' / ')}
-              {cmsSigns[0].phase2Lines.length > 0
-                ? ` — ${cmsSigns[0].phase2Lines.join(' / ')}`
-                : ''}
+              {signText(cmsSigns[0])}
             </p>
           </div>
         )}

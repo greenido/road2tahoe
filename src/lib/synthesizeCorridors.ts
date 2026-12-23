@@ -8,6 +8,7 @@ import { mainPassFor, type PassOutlook } from './outlook';
 import { minutesToSummit, planDelay, plannedVerdict, planTrip } from './plan';
 import { buildNavigationUrls, computeTravelEstimate } from './routing';
 import { getSimulatedWorldState } from './simulator';
+import { sortByUrgency } from './signUrgency';
 import { signDelayFor } from './traffic';
 import { CHECKING_CLOSURES_VERDICT, evaluateVehicleVerdict, staleVerdict } from './verdict';
 import type {
@@ -69,7 +70,8 @@ const SIGN_ROAD: Record<string, CorridorId | SubConnectorId> = {
 /**
  * Splits signs into the ones this trip drives towards and the ones only
  * opposite traffic sees. A sign we can't place (no direction, SR-89, or a
- * direction that isn't one of its road's two) is kept, after the sure ones.
+ * direction that isn't one of its road's two) is kept. Both lists put the most
+ * urgent message first; on a tie, signs sure to face this trip lead.
  */
 export function splitSignsByDirection(
   signs: NormalizedCmsSign[],
@@ -87,7 +89,7 @@ export function splitSignsByDirection(
     else if (is(dirs?.[tripDirection === 'home' ? 'to_tahoe' : 'home'])) opposite.push(sign);
     else unsure.push(sign);
   }
-  return { yours: [...facing, ...unsure], opposite };
+  return { yours: sortByUrgency([...facing, ...unsure]), opposite: sortByUrgency(opposite) };
 }
 
 interface RoadLevel {
