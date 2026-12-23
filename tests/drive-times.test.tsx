@@ -146,7 +146,7 @@ describe('Share links', () => {
       { resort: 'palisades', dir: 'home' },
       'https://example.com/road2tahoe/?from=x#cams',
     );
-    expect(url).toBe('https://example.com/road2tahoe/?resort=palisades&dir=home');
+    expect(url).toBe('https://example.com/road2tahoe/home-from-palisades.html');
     expect(parseSharedTrip('?resort=palisades&dir=home')).toEqual({ resort: 'palisades', dir: 'home' });
     expect(parseSharedTrip('?resort=nowhere&dir=sideways')).toEqual({});
   });

@@ -1,11 +1,24 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { allSharePages, APP_PREVIEW, previewTags } from './src/lib/sharePages';
+
+/** Link previews: tags for the app itself, and a page per shared route. */
+function linkPreviews(): Plugin {
+  return {
+    name: 'link-previews',
+    transformIndexHtml: (html) =>
+      html.replace('</title>', `</title>\n    ${previewTags(APP_PREVIEW)}`),
+    generateBundle() {
+      for (const page of allSharePages()) this.emitFile({ type: 'asset', ...page });
+    },
+  };
+}
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), linkPreviews()],
   server: {
     port: 5173,
     host: '0.0.0.0',

@@ -1,3 +1,4 @@
+import { sharePageName } from './sharePages';
 import { isResortIdOrNull, isTripDirection } from './prefs';
 import type { ResortId, TripDirection } from '../types/tahoe';
 
@@ -15,13 +16,12 @@ export interface SharedTrip {
 const RESORT_KEY = 'r2t_resort_v1';
 const DIRECTION_KEY = 'r2t_trip_direction_v1';
 
-export function buildShareUrl(trip: SharedTrip, base: string = window.location.href): string {
-  const url = new URL(base);
-  url.search = '';
-  url.hash = '';
-  if (trip.resort) url.searchParams.set('resort', trip.resort);
-  if (trip.dir === 'home') url.searchParams.set('dir', 'home');
-  return url.toString();
+/** A page with its own link preview that opens the app on this trip. */
+export function buildShareUrl(
+  trip: Required<SharedTrip>,
+  base: string = window.location.href,
+): string {
+  return new URL(sharePageName(trip.resort, trip.dir), base).href;
 }
 
 export function parseSharedTrip(search: string): SharedTrip {
