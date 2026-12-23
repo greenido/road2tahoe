@@ -8,7 +8,9 @@ import { DeparturePlanner } from './DeparturePlanner';
 import { formatBlockTime, type PassOutlook } from '../lib/outlook';
 import { ResortRouteCard } from './ResortRouteCard';
 import { TripDirectionToggle } from './TripDirectionToggle';
+import { DepartureSuggestionLine } from './DepartureSuggestionLine';
 import { DepartureTimePicker } from './DepartureTimePicker';
+import type { DepartureSuggestion } from '../lib/bestDeparture';
 import type {
   CameraCorridorFilter,
   CorridorId,
@@ -30,6 +32,8 @@ interface RoutesTabProps {
   onChangeTripDirection: (next: TripDirection) => void;
   departAt: number | null;
   onChangeDepartAt: (next: number | null) => void;
+  /** Needs a resort: without one there is no route to time. */
+  departureSuggestion: DepartureSuggestion | null;
   resortStatuses: ResortStatus[];
   selectedResortId: ResortId | null;
   onSelectResort: (id: ResortId | null) => void;
@@ -49,6 +53,7 @@ export function RoutesTab({
   onChangeTripDirection,
   departAt,
   onChangeDepartAt,
+  departureSuggestion,
   resortStatuses,
   selectedResortId,
   onSelectResort,
@@ -134,6 +139,13 @@ export function RoutesTab({
         onChange={onChangeTripDirection}
       />
       <DepartureTimePicker value={departAt} onChange={onChangeDepartAt} />
+      {departureSuggestion && !isLoading && (
+        <DepartureSuggestionLine
+          suggestion={departureSuggestion}
+          departAt={departAt}
+          onChoose={onChangeDepartAt}
+        />
+      )}
 
       {/* Corridor Comparison Grid */}
       {isLoading ? (

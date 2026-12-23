@@ -29,6 +29,7 @@ import {
   nextTextSize,
   TEXT_SIZES,
 } from './lib/prefs';
+import { suggestDeparture } from './lib/bestDeparture';
 import { evaluateAllResorts } from './lib/resortRoutes';
 import type {
   ActiveTab,
@@ -230,6 +231,30 @@ export function App() {
     [corridors, vehicle, effectiveOriginId, originCoords, tripDirection],
   );
 
+  const departureSuggestion = useMemo(() => {
+    const resort = resortStatuses.find((r) => r.resort.id === selectedResortId);
+    const route = resort?.[resort.recommended];
+    // No forecast to go by in the simulator (null) or before it loads.
+    if (!route || !outlookByPassId) return null;
+    return suggestDeparture({
+      route,
+      originId: effectiveOriginId,
+      gpsCoords: originCoords,
+      tripDirection,
+      departAt,
+      now: Date.now(),
+      outlookByPassId,
+    });
+  }, [
+    resortStatuses,
+    selectedResortId,
+    outlookByPassId,
+    effectiveOriginId,
+    originCoords,
+    tripDirection,
+    departAt,
+  ]);
+
   const handleSelectResort = useCallback(
     (id: ResortId | null) => {
       setSelectedResortId(id);
@@ -313,6 +338,7 @@ export function App() {
             onChangeTripDirection={setTripDirection}
             departAt={departAt}
             onChangeDepartAt={setDepartAt}
+            departureSuggestion={departureSuggestion}
             resortStatuses={resortStatuses}
             selectedResortId={selectedResortId}
             onSelectResort={handleSelectResort}
