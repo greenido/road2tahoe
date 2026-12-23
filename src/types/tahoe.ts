@@ -364,7 +364,7 @@ export interface CorridorStatus {
   plan: TripPlan | null;
   travel: TravelEstimate;
   weather: SummitWeather;
-  /** Signs facing this trip's direction first, then any we can't tell. */
+  /** Signs facing this trip's direction, or that we can't tell; most urgent first. */
   cmsSigns: NormalizedCmsSign[];
   /** Signs only the opposite direction of travel sees. */
   oppositeCmsSigns: NormalizedCmsSign[];
